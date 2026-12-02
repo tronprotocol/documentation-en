@@ -3918,7 +3918,7 @@
 <p>For <strong>mandatory upgrades</strong>, it is crucial to strictly follow this guide to complete the deployment. For <strong>optional upgrades</strong>, you may choose whether to upgrade based on your specific needs.</p>
 <ul>
 <li>For standard nodes, please refer to the <a href="#standard-node-upgrade-process">Standard Node Upgrade Process</a>.</li>
-<li>For nodes configured with a primary/backup high-availability setup, please follow the <a href="#primary-backup-node-upgrade-guide">Primary/Backup Node Upgrade Guide</a> to ensure a seamless service transition.</li>
+<li>For block-producing nodes configured with a primary/backup setup, please follow the <a href="#primary-backup-node-upgrade-guide">Primary/Backup Node Upgrade Guide</a>.</li>
 </ul>
 <h2 id="standard-node-upgrade-process">Standard Node Upgrade Process<a class="headerlink" href="#standard-node-upgrade-process" title="Permanent link">&para;</a></h2>
 <p>All FullNodes, including block-producing Super Representative nodes, should follow these steps to complete the upgrade.</p>
@@ -3932,13 +3932,13 @@
 <h4 id="option-2-compile-from-source-code">Option 2: Compile from Source Code<a class="headerlink" href="#option-2-compile-from-source-code" title="Permanent link">&para;</a></h4>
 <ol>
 <li>
-<p>Clone the <code>java-tron</code> repository and switch to the target version's branch.</p>
+<p>Clone the <code>java-tron</code> repository and check out the target release tag. Replace <code>GreatVoyage-vx.x.x</code> with the actual tag of the release you want to build.</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># clone the repository</span>
 git<span class="w"> </span>clone<span class="w"> </span>https://github.com/tronprotocol/java-tron.git
 
-<span class="c1"># Switch to the specified version branch</span>
+<span class="c1"># Check out the target release tag</span>
 <span class="nb">cd</span><span class="w"> </span>java-tron
-git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </span>release_vx.x.x
+git<span class="w"> </span>switch<span class="w"> </span>--detach<span class="w"> </span>GreatVoyage-vx.x.x
 </code></pre></div>
 </li>
 <li>
@@ -3962,23 +3962,32 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 <div class="highlight"><pre><span></span><code><span class="nb">kill</span><span class="w"> </span>-15<span class="w"> </span>&lt;PID&gt;
 </code></pre></div>
 </li>
+<li>
+<p>Wait until the node process has fully exited before proceeding to the backup step. Replace <code>&lt;PID&gt;</code> with the same process ID used above, and run the command as the user who started the node.</p>
+<div class="highlight"><pre><span></span><code><span class="k">while</span><span class="w"> </span><span class="nb">kill</span><span class="w"> </span>-0<span class="w"> </span>&lt;PID&gt;<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>sleep<span class="w"> </span><span class="m">1</span>
+<span class="k">done</span>
+</code></pre></div>
+</li>
 </ol>
 <h3 id="back-up-critical-data">Step 3: Back Up Critical Data<a class="headerlink" href="#back-up-critical-data" title="Permanent link">&para;</a></h3>
-<p>A full backup is strongly recommended before upgrading. Please perform the following backup steps in the specified order:</p>
+<p>A full backup is strongly recommended before upgrading. After confirming that the node has fully stopped, back up the following files and data in the specified order.</p>
+<p>The commands below assume that <code>FullNode.jar</code> and <code>config.conf</code> are in the current working directory. Adjust the paths to match the executable and configuration file used by your node.</p>
 <ol>
 <li>
 <p><strong>Back up the current executable file</strong></p>
-<div class="highlight"><pre><span></span><code>mv<span class="w"> </span><span class="nv">$JAVA_TRON</span>.jar<span class="w"> </span><span class="nv">$JAVA_TRON</span>.jar.<span class="sb">`</span>date<span class="w"> </span><span class="s2">&quot;+%Y%m%d%H%M%S&quot;</span><span class="sb">`</span>
+<div class="highlight"><pre><span></span><code>mv<span class="w"> </span>FullNode.jar<span class="w"> </span><span class="s2">&quot;FullNode.jar.</span><span class="k">$(</span>date<span class="w"> </span><span class="s1">&#39;+%Y%m%d%H%M%S&#39;</span><span class="k">)</span><span class="s2">&quot;</span>
 </code></pre></div>
 </li>
 <li>
-<p><strong>Back up the current <code>output-directory</code> database</strong></p>
-<div class="highlight"><pre><span></span><code>tar<span class="w"> </span>cvzf<span class="w"> </span>output-directory.<span class="sb">`</span>date<span class="w"> </span><span class="s2">&quot;+%Y%m%d%H%M%S&quot;</span><span class="sb">`</span>.etgz<span class="w"> </span>output-directory
+<p><strong>Back up the node's database directories</strong></p>
+<p>The command below assumes the default <code>output-directory</code> location. If your node uses <code>-d</code> or <code>--output-directory</code>, adjust the path accordingly. Ensure that the backup includes all database files used by your node.</p>
+<div class="highlight"><pre><span></span><code>tar<span class="w"> </span>cvzf<span class="w"> </span><span class="s2">&quot;output-directory.</span><span class="k">$(</span>date<span class="w"> </span><span class="s1">&#39;+%Y%m%d%H%M%S&#39;</span><span class="k">)</span><span class="s2">.tar.gz&quot;</span><span class="w"> </span>output-directory
 </code></pre></div>
 </li>
 <li>
 <p><strong>Back up the current configuration file</strong></p>
-<div class="highlight"><pre><span></span><code>mv<span class="w"> </span><span class="nv">$config</span>.conf<span class="w"> </span><span class="nv">$config</span>.conf.<span class="sb">`</span>date<span class="w"> </span><span class="s2">&quot;+%Y%m%d%H%M%S&quot;</span><span class="sb">`</span>
+<div class="highlight"><pre><span></span><code>mv<span class="w"> </span>config.conf<span class="w"> </span><span class="s2">&quot;config.conf.</span><span class="k">$(</span>date<span class="w"> </span><span class="s1">&#39;+%Y%m%d%H%M%S&#39;</span><span class="k">)</span><span class="s2">&quot;</span>
 </code></pre></div>
 </li>
 </ol>
@@ -3986,9 +3995,9 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 <h3 id="step-4-replace-old-files">Step 4: Replace Old Files<a class="headerlink" href="#step-4-replace-old-files" title="Permanent link">&para;</a></h3>
 <p>After preparing the new version of the executable file and backing up the original node data, follow these steps to replace the old files:</p>
 <ol>
-<li>Copy the new <code>FullNode.jar</code> obtained in <a href="#prepare-the-new-version-package">Step 1</a> to the java-tron working directory.</li>
+<li>Ensure that the executable path used by your node's startup command or service configuration points to the new <code>FullNode.jar</code> obtained in <a href="#prepare-the-new-version-package">Step 1</a>. If the new JAR was prepared elsewhere, copy it to that path.</li>
 <li>
-<p>Review and update the configuration file. Updating the configuration file is optional unless the release requires a change. You can use either approach:</p>
+<p>Review and update the configuration file. You can use either approach:</p>
 <ul>
 <li><strong>Start from the template and merge your custom settings (recommended).</strong> Replace your configuration file with the <code>config.conf</code> template for the same network, then merge the supported custom settings from your backed-up configuration into it.</li>
 <li>
@@ -4015,7 +4024,7 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 <li><strong>Wait for Node Synchronization</strong>: After the node starts, it will begin to synchronize block data. Please wait patiently for it to catch up to the latest block height of the network.</li>
 <li><strong>Check the Logs</strong>: Monitor the log output to ensure the node is running normally and without any error messages.</li>
 <li>
-<p><strong>Confirm Synchronization Status</strong>: You need to verify that synchronization is complete by comparing the latest block height of your local node with that of the TRON Mainnet. The upgrade is successful when the two heights are nearly identical.</p>
+<p><strong>Confirm Synchronization Status</strong>: Compare your node's latest block height with the current TRON Mainnet height. Confirm that the heights are close and that your node continues to process new blocks.</p>
 <ul>
 <li>
 <p>To query local node block height, call the <code>/wallet/getnowblock</code> API:</p>
@@ -4027,11 +4036,16 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 </li>
 </ul>
 </li>
+<li>
+<p><strong>Verify the Running Version</strong>: Call <code>/wallet/getnodeinfo</code> and confirm that <code>configNodeInfo.codeVersion</code> matches the version number of the release you intended to install (e.g. <code>4.8.2.4</code> for release tag <code>GreatVoyage-v4.8.2.4</code>). Use <code>codeVersion</code> for this check; <code>versionNum</code> contains the internal version code.</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>http://127.0.0.1:8090/wallet/getnodeinfo
+</code></pre></div>
+</li>
 </ol>
 <p><strong>Contingency Plan</strong>: If you encounter any issues during the upgrade process that prevent the node from starting or running correctly, immediately use the data backed up in <a href="#back-up-critical-data">Step 3</a> to restore the previous version. Please submit a GitHub Issue or report the problem to the TRON community for assistance.</p>
 <hr />
 <h2 id="primary-backup-node-upgrade-guide">Primary/Backup Node Upgrade Guide<a class="headerlink" href="#primary-backup-node-upgrade-guide" title="Permanent link">&para;</a></h2>
-<p>To ensure high availability of the service, the upgrade of primary/backup nodes should adopt a rolling upgrade strategy.</p>
+<p>This section applies to block-producing FullNodes configured with <code>node.backup</code> for the same witness account. Use a rolling upgrade strategy to upgrade these nodes.</p>
 <ol>
 <li><strong>Upgrade the Backup Node</strong><ul>
 <li>First, perform all the steps in the <a href="#standard-node-upgrade-process">Standard Node Upgrade Process</a> on the Backup Node.</li>
@@ -4039,17 +4053,17 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
 </li>
 <li><strong>Perform the Switchover</strong><ul>
 <li>After confirming that the Backup Node has been successfully upgraded and has completed block synchronization, stop the process on the <strong>Master Node</strong>.</li>
-<li>At this point, the Backup Node will automatically take over, becoming the new <strong>Active Node</strong> and serving traffic.</li>
+<li>Wait for the Backup Node to take over block production and verify that it produces blocks when scheduled before proceeding.</li>
 </ul>
 </li>
 <li><strong>Upgrade the Original Master Node</strong><ul>
-<li>After confirming that the new Active Node (the former Backup Node) is running stably, perform the <a href="#standard-node-upgrade-process">Standard Node Upgrade Process</a> on the original Master Node.</li>
-<li><strong>Error Handling</strong>: If the new Active Node fails during this period, immediately stop its upgrade process and restart the original Master Node to restore service. At the same time, please save the complete logs from the failed node for troubleshooting. For further support, please submit a GitHub Issue with the relevant logs or report it to the community.</li>
+<li>After confirming that the original Backup Node is producing blocks stably, perform the <a href="#standard-node-upgrade-process">Standard Node Upgrade Process</a> on the original Master Node.</li>
+<li><strong>Error Handling</strong>: If the original Backup Node, now producing blocks, fails during this period, immediately abort the upgrade and restart the original Master Node to restore service. At the same time, please save the complete logs from the failed node for troubleshooting. For further support, please submit a GitHub Issue with the relevant logs or report it to the community.</li>
 </ul>
 </li>
 <li><strong>Restore the Primary/Backup Architecture</strong><ul>
-<li>After the original Master Node has been upgraded, started, and fully synchronized, stop the currently active node (the former Backup Node).</li>
-<li>The original Master Node will automatically take over again, resuming its role as the Active Node.</li>
+<li>After the original Master Node has been upgraded, started, and fully synchronized, stop the original Backup Node, which is currently producing blocks.</li>
+<li>Wait for the original Master Node to resume block production and verify that it produces blocks when scheduled before proceeding.</li>
 </ul>
 </li>
 <li><strong>Restart the Backup Node</strong><ul>
@@ -4077,7 +4091,7 @@ git<span class="w"> </span>checkout<span class="w"> </span>-b<span class="w"> </
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 21, 2026 09:26:21 UTC">October 21, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 1, 2026 09:49:44 UTC">December 1, 2026</span>
   </span>
 
     

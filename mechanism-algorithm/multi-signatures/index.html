@@ -4283,6 +4283,7 @@
 <ul>
 <li>This contract is used to <strong>update all account permission structures at once</strong>, which is an "all-or-nothing" update. Even if modifying a single permission, the full permission set must be resubmitted to prevent accidental loss of access.</li>
 <li>Even if only one permission is modified, all other existing permissions must be fully specified in the contract.</li>
+<li>The <code>witness</code> field is required for witness accounts and must be omitted for non-witness accounts. Including this field for a non-witness account causes validation to fail.</li>
 </ul>
 <h3 id="5-contract-type-enumeration-contracttype">5. Contract Type Enumeration: <code>ContractType</code><a class="headerlink" href="#5-contract-type-enumeration-contracttype" title="Permanent link">&para;</a></h3>
 <p>Active permissions configure which <code>ContractType</code> can be executed through the <code>operations</code> field. The full list of <code>ContractType</code> enum values together with their Proto Message, Actuator, status, and business behaviors is maintained in <a href="../system-contracts/#contracttype-overview">System Contracts — ContractType Overview</a>. For details on how to calculate the value of <code>operations</code> from these enum values, please see <a href="#2-operations-value-calculation-example">Operations Value Calculation Example</a>.</p>
@@ -4308,8 +4309,8 @@
 <span class="w">  </span><span class="na">xxx</span><span class="w">  </span><span class="s"># Private key of TMK5c1jd...m6FXFXEz</span>
 <span class="na">]</span>
 </code></pre></div>
-<p>If the <code>witness</code> permission is modified, then:</p>
-<div class="highlight"><pre><span></span><code><span class="na">localWitnessAccountAddress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">TSMC4YzU...PBebBk2E</span>
+<p>If the <code>witness</code> permission is delegated to <code>TSMC4YzU...PBebBk2E</code>, set <code>localWitnessAccountAddress</code> to the original SR account address and configure <code>localwitness</code> with the private key of the delegated address:</p>
+<div class="highlight"><pre><span></span><code><span class="na">localWitnessAccountAddress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">TMK5c1jd...m6FXFXEz</span>
 <span class="na">localwitness</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">[</span>
 <span class="w">  </span><span class="na">yyy</span><span class="w">  </span><span class="s"># Private key of TSMC4YzU...PBebBk2E</span>
 <span class="na">]</span>
@@ -4324,6 +4325,9 @@
 <li>Permission IDs start from 2 and increment.</li>
 <li>When creating an account by default, one <code>active</code> permission is generated, with a default threshold of 1, containing only the account's own address.</li>
 </ul>
+<blockquote>
+<p><strong>Note</strong>: An Active permission can authorize <code>AccountPermissionUpdateContract</code> (ID 46) when bit 46 is enabled in its <code>operations</code> bitmap. The default Active permission does not enable bit 46.</p>
+</blockquote>
 <h2 id="fees-and-constraints">Fees and Constraints<a class="headerlink" href="#fees-and-constraints" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4352,8 +4356,8 @@
 <li>Call <code>AccountPermissionUpdateContract</code>.</li>
 <li>Sign and broadcast the transaction.</li>
 </ol>
-<p><strong>Note</strong>: When a block contains transactions that modify account permissions, no further transactions from this account will be included in this block to ensure that such account permission modify transactions actually take effect starting from the next block.</p>
-<h4 id="example-request">Example Request:<a class="headerlink" href="#example-request" title="Permanent link">&para;</a></h4>
+<p><strong>Note</strong>: When java-tron generates a block, it skips subsequent transactions from the same account after selecting an <code>AccountPermissionUpdateContract</code>. The permission state is updated when the update transaction executes. Under this block-generation policy, subsequent transactions using the updated permissions can be included starting from the next block.</p>
+<h4 id="example-request-witness-account">Example Request (Witness Account):<a class="headerlink" href="#example-request-witness-account" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code>POST http://{{host}}:{{port}}/wallet/accountpermissionupdate
 
 {
@@ -4384,6 +4388,7 @@
   ]
 }
 </code></pre></div>
+<p>The <code>operations</code> value shown in this example includes bit 46, allowing this Active permission to authorize account permission updates.</p>
 <h3 id="2-operations-value-calculation-example">2. Operations Value Calculation Example<a class="headerlink" href="#2-operations-value-calculation-example" title="Permanent link">&para;</a></h3>
 <p><code>operations</code> field is a 32-byte hexadecimal string (little-endian) where each bit represents a specific <code>ContractType</code> , defining the functional scope of an Active permission.
 The following Java example generates permissions for contracts (ID=0-45):</p>
@@ -4395,7 +4400,7 @@ The following Java example generates permissions for contracts (ID=0-45):</p>
 <span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">ByteArray</span><span class="p">.</span><span class="na">toHexString</span><span class="p">(</span><span class="n">operations</span><span class="p">));</span>
 </code></pre></div>
 <blockquote>
-<p><strong>Note</strong>: The <code>contractId</code> above only illustrates the bit-setting logic. <code>ContractType</code> IDs are not contiguous (7, 21-29, 34-40, etc. are gaps), and a bit can only be set for a contract type already present in the on-chain <code>AVAILABLE_CONTRACT_TYPE</code> bitmap; otherwise the transaction is rejected during validation. <code>AVAILABLE_CONTRACT_TYPE</code> roughly corresponds to the <code>#</code> column in the <a href="../system-contracts/#contracttype-overview">ContractType Overview</a> table, except it does not include ShieldedTransferContract(51).</p>
+<p><strong>Note</strong>: The <code>contractId</code> above only illustrates the bit-setting logic. <code>ContractType</code> IDs are not contiguous (7, 21-29, 34-40, etc. are gaps), and a bit can only be set for a contract type already present in the on-chain <code>AVAILABLE_CONTRACT_TYPE</code> bitmap; otherwise the transaction is rejected during validation. <code>AVAILABLE_CONTRACT_TYPE</code> roughly corresponds to the <code>#</code> column in the <a href="../system-contracts/#contracttype-overview">ContractType Overview</a> table; the current mainnet bitmap does not include <code>ShieldedTransferContract(51)</code>, <code>MarketSellAssetContract(52)</code>, or <code>MarketCancelOrderContract(53)</code>.</p>
 </blockquote>
 <h3 id="3-transaction-execution-process">3. Transaction Execution Process<a class="headerlink" href="#3-transaction-execution-process" title="Permanent link">&para;</a></h3>
 <ol>
@@ -4446,7 +4451,7 @@ rpc GetTransactionSignWeight(Transaction) returns (TransactionSignWeight) {}
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="July 31, 2026 09:29:55 UTC">July 31, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 27, 2026 08:51:40 UTC">November 27, 2026</span>
   </span>
 
     
