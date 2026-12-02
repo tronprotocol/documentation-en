@@ -69,7 +69,7 @@ message SmartContract {
 - `contract_address`: smart contract address
 - `abi`: the api information of all the function of the smart contract
 - `bytecode`: smart contract byte code
-- `call_value`: amount of TRX transferred to the new contract during deployment, in SUN
+- `call_value`: amount of TRX transferred to the new contract during deployment, in sun
 - `consume_user_resource_percent`: resource consumption percentage set by the developer
 - `name`: smart contract name. It must not exceed 32 bytes. The limit is measured using UTF-8 encoding, not by the number of characters
 - `origin_energy_limit`: energy consumption of the developer limit in one call, must be greater than 0. For old contracts that were deployed without this parameter, the stored value is 0 but the runtime substitutes a default of 10,000,000 energy (`CREATOR_DEFAULT_ENERGY_LIMIT`); developers can use the `updateEnergyLimit` api to update this parameter (the new value must be greater than 0)
