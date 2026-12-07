@@ -14,27 +14,27 @@ The minimum hardware configuration required to run a java-tron node is as follow
 
 * **CPU**: 8 Cores
 * **Memory**: 16 GB
-* **SSD**: 3 TB
+* **SSD**: 4 TB+ NVMe SSD
 * **Network Bandwidth**: 100 Mbps
 
 The recommended configuration is:
 
 * **CPU**: 16 Cores
-* **Memory**: 32 GB
-* **SSD**: 3.5 TB+
+* **Memory**: 32 GB RAM
+* **SSD**: 4 TB+ NVMe SSD
 * **Network Bandwidth**: 100 Mbps
 
 For a Super Representative (SR) node acting as a **block production node**, the recommended configuration is:
 
 * **CPU**: 32 Cores
 * **Memory**: 64 GB
-* **SSD**: 3.5 TB+
+* **SSD**: 4 TB+ NVMe SSD
 * **Network Bandwidth**: 100 Mbps
 
 
 ## Obtaining the java-tron Client
 
-You can directly download the official client [here](https://github.com/tronprotocol/java-tron/releases), or you can compile the source code yourself to package the client.
+You can directly download the official pre-built FullNode.jar and Toolkit.jar binaries from the [java-tron GitHub Releases page]((https://github.com/tronprotocol/java-tron/releases)), or compile the source code yourself. When downloading pre-built binaries for production, always download the matching .sig signature files from the same release and verify their GPG signatures before deployment.[here]
 
 ### Prerequisites Before Compiling java-tron
 Before compiling java-tron, make sure you have:
@@ -96,6 +96,12 @@ uname -m
 ## Starting a java-tron Full Node
 A full node acts as a gateway to the TRON network, exposing comprehensive interfaces via HTTP and RPC APIs. Through these endpoints, clients may execute asset transfers, deploy smart contracts, and invoke on-chain logic. It must join a TRON network to participate in the network's consensus and transaction processing.
 
+Configuration Rules:
+
+Always start from the full network template (config.conf for Mainnet, config-nile.conf for Nile). Omitted parameters fall back strictly to the internal reference.conf inside FullNode.jar, not Mainnet defaults.
+
+Never copy bootstrap IPs from seed.node.ip.list into node.active. Reserve node.active and node.passive strictly for dedicated, verified peers.
+
 ### Network Types
 
 The TRON network is mainly divided into:
@@ -135,18 +141,27 @@ Use [TronScan](https://tronscan.org/#/), TRON's official block explorer, to view
 Please refer to the subsequent sections for detailed instructions on deploying full nodes within the Nile Testnet and private networks.
 
 #### JVM Parameter Optimization for Mainnet FullNode Deployment
-For higher efficiency and stability when connecting to Mainnet, please refer to the following full Java startup parameters for different architectures:
+
+Select the `-Xms` / `-Xmx` heap flags based on your host's physical RAM (set `-Xmx` to ~40% of total RAM on systems with ≥ 32 GB memory):
+
+| Host RAM Profile | `x86_64` (JDK 8 — CMS GC) | `ARM64` (JDK 17 — ZGC) |
+| :--- | :--- | :--- |
+| **16 GB RAM (Minimum)** | `-Xms9G -Xmx12G` | `-Xmx9G` |
+| **32 GB RAM (Recommended)** | `-Xms9G -Xmx13G` | `-Xmx13G` |
+| **64 GB RAM (SR Node)** | `-Xms9G -Xmx24G` | `-Xmx24G` |
+
+The complete commands below use the **16 GB minimum** heap settings as a baseline; replace `-Xmx12G` / `-Xmx9G` with `-Xmx13G` on recommended **32 GB** production servers:
 
 ##### x86_64 (JDK 8)
 ```bash
 nohup java -Xms9G -Xmx12G -XX:ReservedCodeCacheSize=256m \
     -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m \
     -XX:MaxDirectMemorySize=1G -XX:+PrintGCDetails \
-    -XX:+PrintGCDateStamps  -Xloggc:gc.log \
+    -XX:+PrintGCDateStamps -Xloggc:gc.log \
     -XX:+UseConcMarkSweepGC -XX:NewRatio=3 \
     -XX:+CMSScavengeBeforeRemark -XX:+ParallelRefProcEnabled \
     -XX:+HeapDumpOnOutOfMemoryError \
-    -XX:+UseCMSInitiatingOccupancyOnly  -XX:CMSInitiatingOccupancyFraction=70 \
+    -XX:+UseCMSInitiatingOccupancyOnly -XX:CMSInitiatingOccupancyFraction=70 \
     -jar build/libs/FullNode.jar -c framework/src/main/resources/config.conf &
 ```
 ##### arm64 (JDK 17)
@@ -155,8 +170,7 @@ nohup java -Xmx9G -XX:+UseZGC \
     -Xlog:gc,gc+heap:file=gc.log:time,tags,level:filecount=10,filesize=100M \
     -XX:ReservedCodeCacheSize=256m \
     -XX:+UseCodeCacheFlushing \
-    -XX:MetaspaceSize=256m \
-    -XX:MaxMetaspaceSize=512m \
+    -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m \
     -XX:MaxDirectMemorySize=1g \
     -XX:+HeapDumpOnOutOfMemoryError \
     -jar build/libs/FullNode.jar -c framework/src/main/resources/config.conf &
