@@ -236,7 +236,16 @@ Starting from version 4.8.1, `SolidityNode.jar` is no longer provided. Instead, 
 ```
 java -Xmx24g -XX:+UseConcMarkSweepGC -jar build/libs/FullNode.jar --solidity -c framework/src/main/resources/config.conf
 ```
+Port Mapping Note: When running with --solidity, solidified HTTP queries bind to node.http.solidityPort (default 8091), while solidified gRPC queries bind to node.rpc.port (default 50051) rather than node.rpc.solidityPort (50061). Adjust -Xmx according to host RAM (e.g., -Xmx13G on 32 GB hosts or -Xmx24G on 64 GB hosts for both x86_64 and ARM64).
 
+### Starting a Lite FullNode
+
+A Lite FullNode boots from a pruned state snapshot (containing full current state + the latest 65,536 blocks) using the standard FullNode.jar without extra CLI flags. Generate a snapshot via java -jar Toolkit.jar db lite -o split -t snapshot -fn <db_path> -ds <export_path> or download an official snapshot into output-directory/database.
+
+Historical query APIs are disabled by default; set node.openHistoryQueryWhenLiteFN = true to query retained blocks. In java-tron v4.8.3+, JSON-RPC queries targeting pruned block heights/receipts return error 4444 Pruned history unavailable.
+
+### Starting an Offline Read-Only Query Node
+To serve local HTTP/gRPC queries without P2P network traffic, pass --p2p-disable true at startup and set node.discovery.enable = false, node.active = [], and node.passive = [] in config.conf.
 
 ### Starting a Block Production Node
 
@@ -337,7 +346,7 @@ node.backup {
 
 * A node will only start the backup service when it has synchronized to the latest state. The latest state is defined as: (Node's system time - Latest successfully synchronized block time) < Block production interval (time per slot, currently 3s).
 * When a node with high priority fails and loses its master node status, other slave nodes will compete to become the master node. When the high-priority node recovers and meets the conditions for block production again, it will not automatically regain master node status; it needs to wait until the current master node fails before it can compete for the role again.
-* Time required for master-slave switchover: When the master node fails, the time it takes for a slave node to switch to a master node is at least 2 * `keepAliveTimeout`, where `keepAliveTimeout` = `keepAliveInterval` * 6. Two `keepAliveTimeout` periods are needed because the slave node needs to transition through an intermediate "preparatory" state (INIT) to become the master node: Slave -> INIT -> Master.
+* Time required for master-slave switchover: When the master node fails, the time it takes for a slave node to switch to a master node is at least 2 * `keepAliveTimeout`, where `keepAliveTimeout` = `keepAliveInterval` * 6.(e.g., 3,000 ms * 6 = 18 seconds by default, resulting in a minimum failover time of ~36 seconds). Two `keepAliveTimeout` periods are needed because the slave node needs to transition through an intermediate "preparatory" state (INIT) to become the master node: Slave -> INIT -> Master.
 
 ## Optimizations and Considerations
 
@@ -350,6 +359,11 @@ The operational steps are as follows:
 1. Download the latest data snapshot.
 2. Unzip it to the `output-directory` folder within your `tron` project (default is `output-directory`).
 3. Then start the node; the node will continue to synchronize based on the data snapshot.
+
+### Graceful Shutdown & Node Upgrades
+Shutdown: Always stop java-tron gracefully with SIGTERM (kill -15 <pid>) so LevelDB/RocksDB buffers flush cleanly. Never use SIGKILL (kill -9), which can corrupt the database and require a full snapshot restore.
+
+Upgrades: Back up config.conf, diff against the new release template, stop with kill -15, replace FullNode.jar and Toolkit.jar, and restart. For active SRs, always drain block production to a standby node before upgrading—never upgrade an active block producer in place.
 
 ### Specifying Super Representative Account Private Key Using Keystore + Password
 
@@ -378,11 +392,7 @@ To avoid specifying the private key in plaintext within the configuration file, 
 
         * During node startup, the system will prompt you to enter the password. After entering the password correctly, the node will complete its startup.
 
-    * **Using `nohup` to pass the password directly in the command line via `--password`**
-
-        ```
-        nohup java -Xmx24g -XX:+UseConcMarkSweepGC -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf --password "your_password" > start.log 2>&1 &
-        ```
+   Security Warning — Never Pass --password on the Command Line: Passing --password as a CLI argument exposes the plaintext keystore password in process listings (ps aux, /proc/<pid>/cmdline) and shell history. For production SR deployments, start the node inside tmux or screen to enter the password interactively, or use a protected systemd credential/stdin wrapper (Type=simple) without hardcoding secrets in unit files or CLI flags.
 
 ### Optimizing Memory Usage with `tcmalloc`
 
@@ -441,3 +451,158 @@ To achieve optimal memory usage, use Google's `tcmalloc` instead of the system's
     export LD_PRELOAD="/usr/lib64/libtcmalloc.so.4"
     export TCMALLOC_RELEASE_RATE=10
     ```
+
+## Online Node & Peer Management (java-tron v4.8.3+)
+
+Starting in `java-tron v4.8.3 (Antisthenes)`, FullNodes expose an online **Admin JSON-RPC** management interface. Operators can inspect live peer synchronization states, adjust the runtime active peer set, drop stalled connections, and maintain a persistent IP blocklist **without restarting the node**.
+
+Both access transports—local **IPC** and standalone **HTTP**—are **disabled by default** and operate independently of the public JSON-RPC service.
+
+### 1. Enable Local IPC Console (Recommended)
+
+Local IPC is the safest transport for host-level troubleshooting. Running `--attach` starts a lightweight CLI client; it does **not** launch a second `FullNode` process or lock the database.
+
+Merge the following block into your `config.conf`:
+
+```hocon
+node.admin.ipc {
+  enable = true
+  socketDirectory = "" # Leave empty to default to <output-directory>/ipc/<PID>.sock
+}
+
+Connect interactively or run a single scripted command (--exec exits with code 0 on success=true and non-zero on any RPC or business failure):
+
+# Interactive console (supports `help` and tab completion)
+java -jar build/libs/FullNode.jar --attach output-directory/ipc/<PID>.sock
+```
+
+```bash
+# One-shot command execution for monitoring scripts
+java -jar build/libs/FullNode.jar \
+  --attach output-directory/ipc/<PID>.sock \
+  --exec "admin_listActivePeers text"
+```
+
+**Operational Constraints for IPC:**
+* **Path Length & Permissions:** A custom `socketDirectory` must be an existing absolute path on a filesystem supporting POSIX permissions, and the full encoded socket path must not exceed **100 bytes**. Each node instance on the same host must use a separate socket directory.
+* **Stale Socket Cleanup:** An ungraceful crash may leave an orphaned `.sock` file inside `output-directory/ipc/` and block subsequent startups. Before deleting any `.sock` file, verify with `pgrep -f FullNode.jar` that no live node process is using it.
+
+### 2. Enable Standalone Admin HTTP (Local Automation Only)
+
+If you need to integrate management commands with local monitoring scripts over HTTP, explicitly add `node.admin.http` to `config.conf` (omitted from the default template to prevent accidental exposure):
+
+```hocon
+node.admin.http {
+  enable = true
+  listenAddress = "127.0.0.1"
+  port = 8575
+  virtualHosts = ["localhost"]
+}
+```
+Example query (note that Admin HTTP accepts single JSON-RPC requests only; batch arrays are not supported):
+
+Bash
+curl -sS [http://127.0.0.1:8575/admin](http://127.0.0.1:8575/admin) \
+  -H 'Content-Type: application/json' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"admin_listActivePeers","params":[]}'
+
+CRITICAL SECURITY WARNING: The Admin HTTP service has no built-in authentication, and virtualHosts only checks the HTTP Host header (which can be trivially spoofed). Never set listenAddress = "0.0.0.0" on a publicly reachable interface. If remote management is required, enforce access control via SSH port forwarding, private VPC firewall rules, or an authenticating reverse proxy / mTLS. Always inspect both the JSON-RPC error field and business fields (result.success, disconnectedCount) rather than relying on HTTP 200 alone.
+
+### 3. Core Admin Command Reference
+
+#### Peer & Connection Inspection
+* **`admin_listActivePeers`** (Read-only)
+  * **Description:** Lists all currently connected peers along with connection direction (`active` outbound vs. `passive` inbound), connection duration, average latency, last known block height, synchronization queues (`Sync P/U`, `Req/Remain`, `Proc`), and inactivity duration (`Idle` / `inactiveSeconds`).
+  * **Format note:** Pass `"text"` in the local IPC console (`admin_listActivePeers text`) to render a human-readable table; over HTTP JSON-RPC, pass `[]` to receive the structured JSON array.
+
+#### Runtime Active Peer Management
+* **`admin_addPeer`** (Runtime only — lost on node restart)
+  * **Description:** Adds an endpoint (`IPv4:port` or `[IPv6]:port`) to the runtime active peer set.
+  * **Behavior:** A successful return means the endpoint was added to the candidate set; it does **not** guarantee that a TCP handshake has completed immediately, nor does it add the node to the trusted `node.passive` set.
+* **`admin_removePeer`** (Runtime only — lost on node restart)
+  * **Description:** Removes the specified `IPv4:port` or `[IPv6]:port` endpoint from the runtime active peer set and immediately disconnects its active TCP session.
+
+#### One-Off Connection Disconnect
+* **`admin_disconnectPeer`** (Transient)
+  * **Description:** Disconnects the current TCP connection for the specified `IPv4:port` or `[IPv6]:port` **without** removing it from the active peer set.
+  * **Behavior:** Returning `"changed": false` alongside `"success": true` and `"disconnectedCount": 1` is expected—it confirms the active peer set configuration was intentionally preserved. The peer may reconnect later under normal P2P rules.
+
+#### Persistent Manual IP Blocklist
+* **`admin_blockIp`** (Persistent across node restarts)
+  * **Description:** Persistently blocks an IPv4 or IPv6 address at the TCP and dialing layers (taking precedence over active peer rules) and drops any existing connections from that IP.
+  * **Limitations:** Accepts raw IP addresses only. Does **not** support domain names, CIDR subnets, node IDs, UDP discovery traffic, or automatic TTL expiration. Blocking an already-blocked IP is an idempotent no-op that preserves the original record timestamp.
+* **`admin_unblockIp`** (Persistent across node restarts)
+  * **Description:** Removes an IPv4 or IPv6 address from the manual blocklist. Subsequent reconnection depends on standard P2P discovery and dialing conditions.
+* **`admin_listBlockedIps`** (Read-only)
+  * **Description:** Lists all manually blocked IP addresses along with the timestamps when each block record was created.
+
+#### Dynamic Configuration Mode Compatibility
+* When `node.dynamicConfig.enable = true` is set in `config.conf`, the active peer list is governed strictly by `node.active` on disk.
+* In this mode, `admin_addPeer` and `admin_removePeer` will return a business failure directing you to update the configuration file, whereas `admin_listActivePeers`, `admin_disconnectPeer`, and `admin_blockIp` remain fully operational.
+
+## Default Network Ports & Firewall Policy
+
+The Mainnet `config.conf` ships with the default ports listed below. If you run multiple `java-tron` instances on a single host, override the conflicting port keys in each instance's configuration file.
+
+### P2P Consensus & Block Propagation
+* **P2P Sync & Node Discovery**
+  * **Configuration Key:** `node.listen.port`
+  * **Default Port & Protocol:** `18888` (**TCP & UDP**)
+  * **Firewall Policy:** **Public (`0.0.0.0/0`)** — TCP handles block and transaction propagation; UDP handles Kademlia DHT peer discovery. Blocking UDP degrades peer discovery and connectivity.
+
+### HTTP API Endpoints
+* **FullNode HTTP API (Latest Chain Head)**
+  * **Configuration Key:** `node.http.fullNodePort`
+  * **Default Port & Protocol:** `8090` (TCP)
+  * **Firewall Policy:** **Internal / Trusted Gateway Only** — Serves unconfirmed head state and transaction broadcasts.
+* **Solidity HTTP API (Solidified State)**
+  * **Configuration Key:** `node.http.solidityPort`
+  * **Default Port & Protocol:** `8091` (TCP)
+  * **Firewall Policy:** **Internal / Trusted Gateway Only** — Serves solidified state for deposits and accounting.
+* **PBFT HTTP API**
+  * **Configuration Key:** `node.http.PBFTPort`
+  * **Default Port & Protocol:** `8092` (TCP)
+  * **Firewall Policy:** **Internal / Trusted Gateway Only** — Serves PBFT-confirmed state.
+
+### gRPC API Endpoints
+* **FullNode gRPC API (Latest Chain Head)**
+  * **Configuration Key:** `node.rpc.port`
+  * **Default Port & Protocol:** `50051` (TCP)
+  * **Firewall Policy:** **Internal / Trusted Gateway Only** — Also used as the `node.trustNode` upstream by SolidityNodes (and serves solidified gRPC queries when running with `--solidity`).
+* **Solidity gRPC API (Solidified State)**
+  * **Configuration Key:** `node.rpc.solidityPort`
+  * **Default Port & Protocol:** `50061` (TCP)
+  * **Firewall Policy:** **Internal / Trusted Gateway Only** — Serves solidified gRPC queries on a standard FullNode.
+* **PBFT gRPC API**
+  * **Configuration Key:** `node.rpc.PBFTPort`
+  * **Default Port & Protocol:** `50071` (TCP)
+  * **Firewall Policy:** **Internal / Trusted Gateway Only** — Serves PBFT-confirmed gRPC queries.
+
+### JSON-RPC & Online Admin Management
+* **Ethereum-Compatible JSON-RPC**
+  * **Configuration Key:** `node.jsonrpc.httpFullNodePort`
+  * **Default Port & Protocol:** `8545` (TCP)
+  * **Firewall Policy:** **Internal / Trusted Gateway Only** — Disabled by default (`node.jsonrpc.httpFullNodeEnable = false`).
+* **Admin JSON-RPC HTTP (`java-tron v4.8.3+`)**
+  * **Configuration Key:** `node.admin.http.port`
+  * **Default Port & Protocol:** `8575` (TCP)
+  * **Firewall Policy:** **Loopback (`127.0.0.1`) Only** — Disabled by default; has **zero built-in authentication**. Never expose externally.
+
+### Event Streaming, SR High-Availability & Monitoring
+* **ZeroMQ Event Publisher**
+  * **Configuration Key:** `event.subscribe.native.bindport`
+  * **Default Port & Protocol:** `5555` (TCP)
+  * **Firewall Policy:** **Internal Indexer Network Only** — Disabled by default (`event.subscribe.enable = false`).
+* **SR Master-Slave Coordination**
+  * **Configuration Key:** `node.backup.port`
+  * **Default Port & Protocol:** `10001` (**UDP**)
+  * **Firewall Policy:** **Strict Private Allowlist (SR Nodes Only)** — Keep-alive packets lack authentication and UDP source IPs can be spoofed; restrict source IPs strictly to paired SR witness nodes.
+* **Prometheus Metrics**
+  * **Configuration Key:** `node.metrics.prometheus.port`
+  * **Default Port & Protocol:** `9527` (TCP)
+  * **Firewall Policy:** **Internal Monitoring Network Only** — Disabled by default (`node.metrics.prometheus.enable = false`).
+
+### Production Perimeter Security Rules
+1. **Default-Deny Inbound Policy:** On cloud security groups and host firewalls (`ufw`, `iptables`, `nftables`), allow inbound `0.0.0.0/0` **only** on `node.listen.port` (`18888/tcp` and `18888/udp`). Drop all external traffic to HTTP, gRPC, JSON-RPC, Admin, ZeroMQ, Metrics, and SR backup ports.
+2. **Gateway Termination for Public RPCs:** If you operate a public RPC service, terminate external traffic at an API gateway or reverse proxy (such as Nginx or Envoy) enforcing **TLS encryption, API key authentication, method allowlisting, and per-IP rate limiting** before forwarding to internal `java-tron` ports.
+3. **Isolate SR Master-Slave UDP Traffic:** When running high-availability Super Representative nodes with `node.backup`, bind `10001/udp` over a private VPC or WireGuard tunnel and restrict source IPs strictly to the paired witness nodes.
