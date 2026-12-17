@@ -246,6 +246,7 @@ Key Fields in Transaction Events:
 - `blockNumber`: The block height containing the transaction.
 - `energyUsageTotal`: The total amount of Energy consumed by the transaction.
 - `energyFee`: The amount of TRX burned to pay for Energy, in sun.
+- `energyUnitPrice`: The price per unit of Energy at the block timestamp, in sun. Populated only when `ethCompatible = true` and transaction results are available for every transaction in the block. Defaults to `0`.
 - `removed`: `true` if this transaction event is being rolled back because of a chain reorganization; otherwise `false`.
 
 
@@ -317,6 +318,13 @@ Parameters:
 - `contractlog`: Subscribes to raw contract logs. With the default settings, raw logs corresponding to ABI-decoded contract events are excluded unless `redundancy` is enabled.
 - `solidityevent`: The solidified-block counterpart of `contractevent`.
 - `soliditylog`: The solidified-block counterpart of `contractlog`, with the same decoding and redundancy rules.
+
+With `contractParse` enabled, the decoder skips ABIs or individual event definitions that exceed these limits.
+
+- **Per ABI**: 1,024 entries, including at most 512 non-anonymous events.
+- **Per event definition**: 64 inputs and 256 UTF-16 code units per event name, input name, or input type.
+
+Subscribe to `contractlog` or `soliditylog` to receive raw logs when no definition matches.
 
 Key Fields in Contract Events
 
@@ -799,7 +807,7 @@ event.subscribe = {
 * `native.useNativeQueue`: `true` to use the built-in message queue, `false` to use event plugins.
 * `enable`: The global event subscription switch. It must be `true` for the built-in queue to publish events, unless the legacy `--es` command-line flag is also specified.
 * `native.bindport`: The port that the ZeroMQ publisher binds to. In this example, it is `5555`, so the subscriber should connect to the publisher address `"tcp://127.0.0.1:5555"`.
-* `native.sendqueuelength`: The length of the send queue. This is the maximum number of messages the TCP buffer can hold if the subscriber is slow to receive them. Messages published beyond this limit will be discarded.
+* `native.sendqueuelength`: The maximum number of messages ZeroMQ can queue for each subscriber. A slow subscriber may miss messages when its queue is full. For values of `0` or less, the node uses the default of 1,000 messages.
 * `topics`: The subscribed [Event Types](#event-types), such as block types, transaction types, etc.
 
 Historical event replay is also available with ZeroMQ when using event service framework V2.0. Set `event.subscribe.version = 1` and `event.subscribe.startSyncBlockNum` to a positive starting block height for historical replay. Historical replay processes blocks with heights below the node's latest solidified block height. The node must have the historical data required to generate the subscribed events. Events are regenerated from blockchain data stored locally on the node and published through ZeroMQ.

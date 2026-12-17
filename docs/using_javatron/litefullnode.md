@@ -13,9 +13,15 @@ Lite FullNodes run the same code as FullNodes, but start from a snapshot with li
 - **Starts from a State Data Snapshot**: A Lite FullNode does not sync from the genesis block. Instead, it loads a snapshot containing the latest network state, the genesis block, and the most recent 65,536 blocks. This block count is a fixed constant in the source code and cannot be changed via configuration. The value 65,536 (= 2^16) matches TRON's transaction reference-block window: every transaction's `ref_block_hash` must point to a block within the most recent 65,536 blocks, otherwise the transaction will fail the Tapos verification. A Lite FullNode therefore must retain at least this many recent blocks to validate incoming transactions.
 - **Faster Initial Synchronization and Lower Initial Disk Usage**: Starting from a snapshot saves time compared with synchronizing from the genesis block. The snapshot also requires less disk space than a FullNode database containing the complete blockchain history.
 - **Provides a Subset of FullNode APIs**: By default, a Lite FullNode disables a predefined set of APIs, even when the requested data is available locally. For the list of APIs disabled by default, please refer to [HTTP](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/java/org/tron/core/services/filter/LiteFnQueryHttpFilter.java) and [gRPC](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/java/org/tron/core/services/filter/LiteFnQueryGrpcInterceptor.java).
-- **Extendable Functionality**: These APIs can be enabled by setting `node.openHistoryQueryWhenLiteFN = true` in the configuration file. Because a Lite FullNode stores data identically to a standard FullNode after startup, enabling this option re-opens all filtered APIs. However, historical data prior to the snapshot's start height remains unavailable, except for the genesis block.
+- **Extendable Functionality**: To enable the filtered HTTP and gRPC history queries, set `node.openHistoryQueryWhenLiteFN = true`. This setting cannot restore blocks or receipts that the snapshot omitted. The genesis block is retained separately.
 
 Therefore, if developers only need to use a node for block synchronization, transaction processing and broadcasting, a Lite FullNode is a better choice.
+
+## JSON-RPC history
+
+JSON-RPC checks the node's history independently of `node.openHistoryQueryWhenLiteFN`. Error `4444` (`Pruned history unavailable`) means the node cannot provide the history needed for the query.
+
+Lite FullNode snapshots created with [Toolkit's `db lite` command](toolkit.md#lite-fullnode-data-pruning) exclude the transaction receipt databases. At startup, checkpoint recovery may restore receipts for some recent blocks. The [`storage.transHistory.switch`](../architecture/database.md) setting controls whether the node saves receipts for newly processed transactions. It defaults to `"on"`. Enabling it does not restore receipts omitted from the snapshot.
 
 ## Lite FullNode Deployment
 

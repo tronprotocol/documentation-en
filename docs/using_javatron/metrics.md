@@ -19,6 +19,8 @@ Prometheus monitoring is disabled by default. When enabled, it listens on port `
 
 For details about Prometheus and legacy monitoring settings, see [Event subscription and monitoring](configuration.md#event-subscription-and-monitoring).
 
+The legacy HTTP endpoint `/monitor/getstatsinfo` and gRPC method `Monitor.GetStatsInfo` are deprecated. Use the Prometheus `/metrics` endpoint for node monitoring.
+
 ## Start the java-tron Node
 
 After updating the configuration, start the node as described in [Starting a java-tron Full Node](installing_javatron.md#starting-a-java-tron-node).

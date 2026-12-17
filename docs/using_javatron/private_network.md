@@ -43,7 +43,7 @@ The operational steps for deploying a private network node are fundamentally the
 
 3. Prepare Configuration Files
 
-     - Download the current [`framework/src/main/resources/config.conf`](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf).
+     - Download the current [`framework/src/main/resources/config.conf`](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf) and save it as `private_net_config.conf`.
      - Change `node.p2p.version` to a positive integer that is not used by a public network. The current public IDs are Mainnet `11111`, Nile `201910292`, and Shasta `1`.
      - Copy it into each node directory and rename the files for distinction.
 
@@ -61,7 +61,7 @@ The operational steps for deploying a private network node are fundamentally the
 
      | Config Item | SR Node (`supernode.conf`) | Fullnode (`fullnode.conf`) | Description |
       | :-------- | :-------- | :-------- | :-------- |
-      | `localwitness`     | The private key of Super Representative (SR) address | Leave empty     | Generating blocks requires signing with a private key   |
+      | `localwitnesskeystore` | Path to the encrypted keystore for the test SR, e.g. `["Wallet/sr.json"]` | Leave empty | Use a dedicated test key. Follow the [keystore setup instructions](installing_javatron.md#specifying-super-representative-account-private-key-using-keystore-password) and leave `localwitness` empty. |
       | `genesis.block.witnesses`	     | SR address(es)    | Same as SR configuration	 | Genesis block-related configuration    |
       | `genesis.block.assets`     | Preset TRX for specific accounts. Add the pre-prepared address to the end and specify its balance in SUN (`1 TRX = 1,000,000 SUN`; for example, `100000000` allocates 100 TRX)    | Same as SR configuration	   | Genesis block related configuration     |
       | `node.p2p.version`     | Any positive integer except `11111`, `201910292`, and `1`     | Same as SR configuration   | Only nodes with the same `node.p2p.version` can complete the P2P handshake    |
@@ -89,7 +89,7 @@ The operational steps for deploying a private network node are fundamentally the
 
      The startup commands for the Super Representative (block-producing node) and the regular Full Node are slightly different.
 
-     - Start the Super Representative (SR) Node:
+     - Start the Super Representative (SR) Node. The keystore path is relative to the `SR` directory. Enter the password when prompted.
 
      ```bash
      cd SR
