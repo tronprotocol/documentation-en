@@ -3,6 +3,7 @@
 The TRON Toolkit is a comprehensive utility that integrates various ecosystem tools for `java-tron`, designed to streamline node maintenance and management operations. We are continuously expanding its functionality in future releases to improve the developer experience. The Toolkit currently offers the following core features:
 
 * [Database Partitioning](#database-partitioning-tool): Alleviates storage pressure caused by on-chain data growth.
+* [Historical Log Index Backfill](#backfill-bloom): Rebuilds missing SectionBloom indexes from retained transaction results.
 * [Lite Fullnode Data Pruning](#lite-fullnode-data-pruning): Enables periodic pruning of Lite Fullnode data.
 * [Fast Data Copy](#fast-data-copy-tool): Implements rapid database copying.
 * [Data Conversion](#data-conversion-tool): Supports data format conversion from LevelDB to RocksDB.
@@ -51,7 +52,7 @@ For shell automation, check the exit code before parsing stdout. Do not attempt 
 
 ## Keystore Management
 
-The `keystore` command group manages account keystore files in Web3 Secret Storage format. It replaces the deprecated interactive `FullNode.jar --keystore-factory` workflow.
+The `keystore` command group manages account keystore files in Web3 Secret Storage format. FullNode does not support `--keystore-factory`, and Toolkit does not support `--sm2`.
 
 ```bash
 java -jar build/libs/Toolkit.jar keystore --help
@@ -82,7 +83,7 @@ Successful JSON output contains the generated address and filename:
 
 ### Import a Private Key
 
-`keystore import` imports a 32-byte private key written as 64 hexadecimal characters. A leading `0x` or `0X` is accepted.
+`keystore import` imports a 32-byte private key written as 64 hexadecimal characters. A leading `0x` or `0X` is accepted. The private key value must be greater than zero and less than the order of the secp256k1 curve.
 
 ```bash
 # Interactive private-key and password entry
@@ -162,12 +163,18 @@ The command fails if no matching keystore exists or if more than one keystore pa
 | `--password-file <file>` | `new`, `import`, `update` | Avoids an interactive password prompt. `new` and `import` require one line; `update` requires exactly two lines. |
 | `--key-file <file>` | `import` | Reads the private key from a file instead of a terminal prompt. |
 | `--force` | `import` | Allows another keystore to be created for an address already present in the directory. |
-| `--sm2` | `new`, `import`, `update` | Uses SM2 instead of the default ECDSA engine. For `update`, it must match the algorithm used by the existing keystore. |
 
 Password and private-key input files must be regular files no larger than 1,024 bytes; symbolic links are rejected. Passwords selected by `keystore new` and `keystore import`, and the new password supplied to `keystore update`, must contain at least six characters. `keystore update` does not apply this minimum to the existing password so that legacy keystores remain accessible. On POSIX systems, Toolkit creates or rewrites keystore files with owner-only `0600` permissions.
 
 !!! warning "Protect temporary secret files"
-    `--password-file` and `--key-file` make non-interactive execution possible, but the files contain secrets in plaintext. Store them outside the repository, restrict them to the current user with `chmod 600`, never commit them, and remove them when they are no longer required.
+    On POSIX filesystems, Toolkit rejects `--password-file` and `--key-file` inputs that grant any permissions to the group or others. Set `chmod 600` on each file before use. These files contain plaintext secrets. Keep them outside the repository and remove them when no longer needed.
+
+Toolkit skips keystores whose `crypto.kdfparams` values fall outside the following limits. If no matching keystore remains, `keystore update` reports `No keystore found for address`. FullNode rejects such keystores before decryption.
+
+| Algorithm | Accepted parameter ranges |
+|---|---|
+| scrypt | `n` must be a power of two from 4,096 to 1,048,576. Both `r` and `p` must be 1–8. `dklen` must be 32–128. |
+| PBKDF2 | `c` must be between 1 and 1,048,576. `dklen` must be 1–128. |
 
 
 ## Database Partitioning Tool
@@ -250,6 +257,11 @@ After configuration, run the following command to perform the migration. The com
 java -jar build/libs/Toolkit.jar db mv -d /data/tron/output-directory -c framework/src/main/resources/config.conf
 ```
 
+`db mv` copies all selected databases before replacing any source directory with a symbolic link. If migration fails, keep the node stopped and check which step failed.
+
+* If **copying failed**, the source databases are intact. Toolkit attempts to clean up the destinations. Check for leftover partial copies before retrying.
+* If **source deletion or link creation failed**, the destination may be the only complete copy. Preserve it, follow the recovery instructions printed by the tool, and verify the links before restarting.
+
 #### 4. Restart the FullNode Service
 
 Once the migration is complete, restart your `java-tron` node.
@@ -257,6 +269,41 @@ Once the migration is complete, restart your `java-tron` node.
 [**FullNode Startup Command Example**](installing_javatron.md#starting-a-fullnode-on-the-tron-main-network)
 
 [**Super Representative (SR) FullNode Startup Command Example**](installing_javatron.md#starting-a-block-production-node)
+
+## Historical Log Index Backfill { #backfill-bloom }
+
+Older nodes could skip indexing when both FullNode and Solidity JSON-RPC HTTP services were disabled. `db backfill-bloom` rebuilds the missing `section-bloom` indexes used by [`eth_getLogs`](../api/json-rpc/filter/eth_getLogs.md) to filter by address and topic.
+
+The tool requires transaction results saved with `storage.transHistory.switch = "on"` and still available in `transactionRetStore`. It cannot recover missing receipts.
+
+> **Important Note**
+>
+> Use a fully synchronized node that builds indexes even with JSON-RPC disabled. Keep it running until the affected sections are outside the checkpoint replay range, or replay may overwrite the backfill. Checkpoints do not advance while the node is stopped.
+>
+> Then **stop all processes using the database**, including the node. Run one backfill at a time.
+
+`properties`, `transactionRetStore`, and any nonempty `section-bloom` must use the same database engine.
+
+### Command and Parameters
+
+```bash
+# full command
+java -jar build/libs/Toolkit.jar db backfill-bloom [-d <directory>] [-s <start>] [-e <end>] [-c <threads>] [-h]
+# example
+java -jar build/libs/Toolkit.jar db backfill-bloom -s 1000000 -e 2000000
+```
+
+**Optional Parameters**
+
+*   `-d | --database-directory <string>` — Database directory (default `output-directory/database`).
+*   `-s | --start-block <integer>` — First block (default `0` for the earliest nonzero block in `transactionRetStore`).
+*   `-e | --end-block <integer>` — Last block (default `0` for the latest persisted head).
+*   `-c | --max-concurrency <integer>` — Maximum worker threads (1–128, default `8`).
+*   `-h | --help` — Displays help.
+
+The range includes both endpoints. Toolkit narrows wider ranges to the available block heights.
+
+Check `Blocks without transactionRet` even after a successful run. Toolkit skips blocks without results, which is normal for empty blocks. If interrupted, rerun the same range.
 
 ## Lite Fullnode Data Pruning
 

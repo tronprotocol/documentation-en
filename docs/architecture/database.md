@@ -43,7 +43,6 @@ storage {
   dbSettings = {
     levelNumber = 7
     # compactThreads = 32
-    blocksize = 64                 # Unit: KB
     maxBytesForLevelBase = 256     # Unit: MB
     maxBytesForLevelMultiplier = 10
     level0FileNumCompactionTrigger = 4
@@ -53,6 +52,8 @@ storage {
   }
 }
 ```
+
+The node accepts `storage.dbSettings.blocksize` for compatibility. This setting has no effect on RocksDB table options. The separate `blockSize` setting in each `storage.properties` entry applies to LevelDB only.
 
 Starting with java-tron v4.8.2, the periodic RocksDB backup feature configured through `storage.backup` has been removed. Existing `storage.backup` settings are ignored, and java-tron no longer creates periodic database copies through this mechanism.
 

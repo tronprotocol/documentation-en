@@ -58,6 +58,11 @@ This is an excerpt to merge into your network configuration, not a complete depl
 
 When upgrading an existing deployment, compare and merge configuration changes as described in the [upgrade guide](../releases/upgrade-instruction.md#step-4-replace-old-files), preserving supported custom settings even when they are absent from the `config.conf` template.
 
+### Upgrading a node that sets `crypto.engine`
+
+- If `crypto.engine = "eckey"`, remove the setting to avoid a startup warning. No migration is required.
+- If `crypto.engine = "sm2"`, the node cannot start after the upgrade. Stay on a release that supports SM2/SM3 until the migration is complete. Removing the setting does not convert your chain data or keys.
+
 ## Start a node with an external configuration
 
 Pass the external file with `-c` and choose the node's output directory with `-d`:
@@ -108,7 +113,7 @@ Keep key names and value types exactly as shown in `reference.conf`. In particul
 
 ## Conditional shutdown
 
-Use `node.shutdown` to stop the node automatically at a specified block time or height, or after synchronizing a specified number of blocks. Configure exactly one of `BlockTime`, `BlockHeight`, or `BlockCount`. See [Configuring Conditional Shutdown](installing_javatron.md#configuring-conditional-shutdown) for configuration examples and constraints.
+To schedule a shutdown, set exactly one of `BlockHeight`, `BlockCount`, or `BlockTime` under `node.shutdown`. See [Configuring Conditional Shutdown](installing_javatron.md#configuring-conditional-shutdown) for examples, shutdown timing, and restart constraints.
 
 ## Network and peer configuration
 
@@ -120,7 +125,7 @@ The main peer-to-peer settings are:
 | `node.listen.port` | TCP port on which the node accepts P2P connections. |
 | `node.discovery.enable` | Enables peer discovery. |
 | `node.discovery.persist` | Persists discovered peers. |
-| `node.discovery.external.ip` | Advertises a specific public IP address to peers. |
+| `node.discovery.external.ip` | Specifies a [fallback IPv4 address](connecting_to_tron.md#domain-names-in-peer-configuration) to advertise to peers. Omit the port. |
 | `seed.node.ip.list` | Provides bootstrap peers. |
 | `node.active` | Lists peers to which the node should actively maintain connections. |
 | `node.passive` | Lists peer addresses trusted for incoming connections. |
@@ -130,6 +135,10 @@ The main peer-to-peer settings are:
 Open the P2P listen port in the host firewall when the node must accept inbound peers. If the node is behind NAT, make sure the advertised external address and port forwarding agree with the node configuration.
 
 See [Connecting to the TRON network](connecting_to_tron.md) for discovery, seed, active, passive, IPv6, and connection-limit examples.
+
+### Publishing a DNS node list
+
+Set `node.dns.treeUrls` to discover peers through DNS trees. Enable `node.dns.publish` only if you [publish your own node list](connecting_to_tron.md#publishing-a-dns-node-list).
 
 ## Storage and output directories
 
@@ -168,20 +177,39 @@ The following defaults come from `reference.conf`. An external configuration can
 | FullNode JSON-RPC | `node.jsonrpc.httpFullNodeEnable` | `node.jsonrpc.httpFullNodePort` | Disabled, `8545` |
 | Solidity JSON-RPC | `node.jsonrpc.httpSolidityEnable` | `node.jsonrpc.httpSolidityPort` | Disabled, `8555` |
 | PBFT JSON-RPC | `node.jsonrpc.httpPBFTEnable` | `node.jsonrpc.httpPBFTPort` | Disabled, `8565` |
+| Admin HTTP | `node.admin.http.enable` | `node.admin.http.port` | Disabled, `127.0.0.1:8575` |
+| Admin IPC | `node.admin.ipc.enable` | — | Disabled |
+
+Admin HTTP has no built-in authentication. Keep `node.admin.http.listenAddress` on loopback unless you enforce external access controls. See [Admin JSON-RPC](admin_rpc.md) for setup.
+
+The `WalletExtension` gRPC service has been removed. If your configuration still sets `node.walletExtensionApi`, the node logs a warning and ignores the setting.
 
 Request and message size limits are configured independently:
 
 - `node.http.maxMessageSize` controls HTTP request bodies.
 - `node.rpc.maxMessageSize` controls gRPC request messages.
-- `node.jsonrpc.maxMessageSize` controls JSON-RPC request bodies.
+- `node.jsonrpc.maxMessageSize` limits public JSON-RPC, Admin HTTP, and Admin IPC requests.
 - `node.jsonrpc.maxBatchSize`, `maxResponseSize`, and filter limits constrain JSON-RPC workloads.
 
-`node.rpc.maxConcurrentCallsPerConnection` limits the number of concurrent gRPC
-calls on one connection. Its default value is `100`, and setting it to `0` also
-uses `100`. If a client needs more than 100 concurrent calls on one connection,
-configure a larger positive value.
+### Connection limits
 
-Use `node.disabledApi` to disable selected HTTP, gRPC, or PBFT methods. It does not disable JSON-RPC methods; disable a JSON-RPC service with its `node.jsonrpc.*Enable` switch.
+When an HTTP server reaches `node.maxHttpConnectNumber` (default `50`), it closes connections that remain idle for 10 seconds. Time spent processing a request does not count as idle.
+
+The following gRPC settings apply per connection. A negative value for any of these five settings prevents startup.
+
+| Setting under `node.rpc` | Default | Behavior |
+|---|---:|---|
+| `maxConcurrentCallsPerConnection` | `100` | Maximum concurrent calls. Set a larger positive value for more calls. `0` selects the default. |
+| `maxConnectionIdleInMillis` | `60000` | Idle timeout in milliseconds. `0` disables the timeout. |
+| `maxConnectionAgeInMillis` | `0` | Maximum connection age in milliseconds. `0` allows connections of any age. |
+| `maxRstStream` | `1000` | Maximum `RST_STREAM` frames per window. `0` selects the default. |
+| `secondsPerWindow` | `5` | Window duration in seconds. `0` selects the default. |
+
+### JSON field names and API access
+
+Use protobuf field names in HTTP JSON requests and in ABI JSON embedded in JSON-RPC requests. If older clients use numeric aliases (`1` through `9`), set `node.allowNumericFieldAlias` to `true` and restart the node. The default is `false`.
+
+Use `node.disabledApi` to disable selected HTTP, gRPC, or PBFT methods. It does not disable JSON-RPC methods. To disable a public JSON-RPC service, turn off the corresponding `node.jsonrpc.*Enable` switch. For administrative services, use the switches under `node.admin`.
 
 Do not expose administrative or transaction-building APIs directly to an untrusted network. Restrict listening access with host or network controls, and place public services behind an appropriately configured gateway when necessary. See the [HTTP API](../api/http/index.md) and [JSON-RPC API](../api/json-rpc/index.md) guides for protocol-specific behavior.
 
@@ -236,7 +264,7 @@ P2P message limits are separate and live under `rate.limiter.p2p`.
 
 ## Block production credentials
 
-A node started with `--witness` needs access to the block producer's signing key. Prefer `localwitnesskeystore` for production deployments. `localwitness` stores a private key directly in the configuration file and therefore requires especially careful file protection.
+A node started with `-w` or `--witness` needs access to the block producer's signing key. Use `localwitnesskeystore` to load an encrypted keystore. The plaintext options `localwitness` and `-p` (`--private-key`) are deprecated. A witness node logs a warning at startup if it uses either option.
 
 Restrict the configuration and keystore files to the node's operating-system user, do not commit secrets to source control, and do not reuse a production key in test environments. See [Starting a Block Production Node](installing_javatron.md#starting-a-block-production-node) and [Specifying the private key with a keystore](installing_javatron.md#specifying-super-representative-account-private-key-using-keystore-password).
 
@@ -279,6 +307,8 @@ node.dynamicConfig {
 `checkInterval` is measured in seconds. Use this feature with an on-disk configuration file, either selected through `-c` or discovered as `./config.conf`, because the reload service watches the selected file for modification.
 
 Currently, a dynamic reload applies only changes to `node.active` and `node.passive`. Other settings, including ports, storage, API switches, rate limits, and `node.fastForward`, require a process restart. The successful reload messages use the `DEBUG` level and are hidden by the default `INFO` level of the `app` logger. After editing the file, enable `DEBUG` logging for the `app` logger to see the reload messages, or verify the updated peer connections through the node's runtime state.
+
+If a reload fails, the node logs the error and continues checking the file. Correct the configuration and save it again. The node retries only when it detects a newer modification time.
 
 ## Validate a configuration change
 

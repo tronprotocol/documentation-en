@@ -17,6 +17,7 @@ nav:
       - Lite FullNode: using_javatron/litefullnode.md
       - Private network: using_javatron/private_network.md
       - Network connection: using_javatron/connecting_to_tron.md
+      - Admin JSON-RPC: using_javatron/admin_rpc.md
       - Database configuration: architecture/database.md
       - Event subscription: architecture/event.md
       - Node monitoring: using_javatron/metrics.md

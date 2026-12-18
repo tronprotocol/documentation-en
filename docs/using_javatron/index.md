@@ -20,6 +20,7 @@ For a new node, start with these pages:
 ## Additional configuration
 
 - [Connect to the TRON network](connecting_to_tron.md) — Network and genesis settings, discovery, active and passive peers, connection limits, status verification, troubleshooting, and private-network connectivity.
+- [Admin JSON-RPC](admin_rpc.md) — Inspect connections, manage peers, and maintain a persistent IP blocklist over IPC or HTTP.
 - [Database configuration](../architecture/database.md) — Storage-engine support by CPU architecture, RocksDB configuration and optimization, and LevelDB-to-RocksDB migration on x86_64.
 - [Event subscription](../architecture/event.md) — Local event subscription through Kafka or MongoDB plugins, supported event types and filters, the event query service, and built-in ZeroMQ subscription.
 - [Set up node metrics monitoring](metrics.md) — Enabling java-tron metrics and deploying Prometheus and Grafana.
@@ -28,3 +29,4 @@ For a new node, start with these pages:
 
 - [Backup and restore](backup_restore.md) — Stopping and archiving a node data directory, restoring a backup, and using public Mainnet or Nile data snapshots.
 - [Node maintenance toolkit](toolkit.md) — Keystore management, database partitioning, Lite FullNode pruning, fast copying, LevelDB-to-RocksDB conversion, LevelDB startup optimization, and Merkle-root computation.
+- [Backfill historical log indexes](toolkit.md#backfill-bloom) — Rebuild missing SectionBloom entries from retained transaction receipts with Toolkit.

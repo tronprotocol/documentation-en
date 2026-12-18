@@ -128,6 +128,31 @@ The TRON network is mainly divided into:
 
 Network selection is performed by specifying the appropriate configuration file upon full-node startup. Mainnet configuration: [config.conf](https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf); Nile testnet configuration: [config-nile.conf](https://github.com/tron-nile-testnet/nile-testnet/blob/master/framework/src/main/resources/config-nile.conf)
 
+### Using the startup scripts
+
+#### Starting and stopping a node with `start.sh`
+
+Check the [JDK requirements](#prerequisites-for-compiling-java-tron) and place [`start.sh`](https://github.com/tronprotocol/java-tron/blob/master/start.sh), `FullNode.jar`, and `config.conf` in the same directory. Run the following command from that directory to start the node. If the script identifies a matching process in the node directory, it restarts the node. If you started the node manually, stop it first to avoid launching a second instance.
+
+```bash
+bash start.sh --run
+```
+
+To stop the node, run `bash start.sh --stop` from the same directory.
+
+To download and start a Mainnet node, run `bash start.sh --release --run`. The script downloads the Mainnet configuration and the JAR for your architecture into `FullNode/` and verifies the JAR's GPG signature before starting the node. See the [startup script guide](https://github.com/tronprotocol/java-tron/blob/master/shell.md) for prerequisites and options.
+
+#### Starting a Mainnet node with Docker
+
+Check the [Docker prerequisites](https://github.com/tronprotocol/java-tron/blob/master/docker/docker.md#prerequisites), then run the following commands from the root of the java-tron repository.
+
+```bash
+bash docker/docker.sh --pull
+bash docker/docker.sh --run
+```
+
+By default, the script binds HTTP (`8090`) and gRPC (`50051`) to `127.0.0.1` on the host and publishes P2P port `18888` over TCP and UDP on all host interfaces. See the [Docker guide](https://github.com/tronprotocol/java-tron/blob/master/docker/docker.md) for configuration options.
+
 ### Optimizing Memory Usage with `tcmalloc`
 
 Before starting a java-tron node with `java -jar` on Linux, please configure the `tcmalloc` allocator provided by [gperftools](https://github.com/gperftools/gperftools) to help control memory usage while the node is running.
@@ -322,13 +347,13 @@ java -Xmx9G -XX:+UseZGC \
 
 #### Configuring Conditional Shutdown
 
-SolidityNode supports the same `node.shutdown` conditions as FullNode. You can configure the node to shut down after it persists a block matching a target time or height, or after it synchronizes a specified number of blocks from its startup height.
+SolidityNode supports the same `node.shutdown` conditions as FullNode. After persisting the target block, the node shuts down when it receives the next block. On a FullNode, transaction broadcasts may return `SERVER_BUSY` shortly before shutdown.
 
 Configure exactly one of `BlockTime`, `BlockHeight`, or `BlockCount`. For example:
 
 ```properties
 node.shutdown = {
-  # Quartz cron expression matched against the persisted block header time
+  # Next 08:59:54 UTC after the head block's timestamp at startup
   BlockTime = "54 59 08 * * ?"
 
   # Alternatively, configure exactly one of the following:
@@ -339,7 +364,7 @@ node.shutdown = {
 
 | Parameter | Description |
 |---|---|
-| `BlockTime` | A Quartz cron expression. The node shuts down after persisting a block whose header timestamp satisfies the expression. |
+| `BlockTime` | A Quartz cron expression in UTC. At startup, the node finds the first scheduled time after the head block's timestamp. It targets the first block whose timestamp is at or after that time. |
 | `BlockHeight` | The target persisted block height at which the node shuts down. Use a positive value that is not lower than the node's current head height. A negative value is treated as unset. A positive value below the current head causes startup to fail. A value of `0` is accepted but normally does not establish an active shutdown target; if the current head is also `0` and `--p2p-disable` is not enabled, the node exits immediately. Do not use `0` as a shutdown height. |
 | `BlockCount` | The number of additional blocks to synchronize after startup before shutting down. Use a value greater than `0`. A value of `0` causes startup to fail, while a negative value is treated as unset. |
 
@@ -354,9 +379,11 @@ By adding the `--witness` parameter to the FullNode startup command above, the `
 
 * Ensure that you own a Super Representative (SR) account and have received sufficient votes. If your vote count ranks among the top 27, you need to start an SR Node to participate in block production.
     * A node started with the `--witness` parameter continues to operate as a regular FullNode if its account has not yet been elected as one of the top 27 SRs. Once the account is selected among the top 27 SRs during maintenance, the node can begin producing blocks in its scheduled slots starting with the upcoming epoch.
-* Fill in the **private key** of your Super Representative account in the `localwitness` list of `config.conf`.
+* For production, store the SR's authorized block-signing key in [an encrypted keystore](#specifying-super-representative-account-private-key-using-keystore-password) and enter the password at startup.
 
-Here is an example of the `localwitness` configuration:
+Supplying a plaintext private key through `localwitness` or `-p` (`--private-key`) is deprecated. In witness mode (`-w` or `--witness`), the node logs a warning at startup if you use either method.
+
+Startup fails if the supplied key is not a valid 32-byte secp256k1 private key. The following example shows the legacy `localwitness` format with an abbreviated key.
 
 ```properties
 localwitness = [
@@ -369,14 +396,15 @@ localwitness = [
 
     - Restrict file permissions so only the node's owner can read the configuration: `chmod 600 config.conf` (apply the same to the keystore file if you use one).
     - Never commit a configuration file containing a real private key to Git — it remains in history even after the file is deleted. Keep key-bearing files outside the repository and add them to `.gitignore`.
-    - For production deployments, prefer the keystore + password method over a plaintext key (see [Specifying Super Representative Account Private Key Using Keystore + Password](#specifying-super-representative-account-private-key-using-keystore-password) below).
 
-For SR nodes running on high-performance servers (e.g., ≥ 64GB RAM), it is strongly recommended to use the following optimized Java startup commands. These configurations are designed to ensure maximum stability and efficiency for block production. Execute the command corresponding to your environment:
+For SR nodes running on high-performance servers (e.g., ≥ 64GB RAM), it is strongly recommended to use the following optimized Java startup commands. These configurations are designed to ensure maximum stability and efficiency for block production. Choose the command for your platform.
+
+If you use an encrypted keystore, start a `tmux` or `screen` session, run the command in the foreground, and enter the password when prompted.
 
 #### Option 1: JDK 8 on x86_64
 
 ```bash
-nohup java -Xms9G -Xmx24G -XX:ReservedCodeCacheSize=256m \
+java -Xms9G -Xmx24G -XX:ReservedCodeCacheSize=256m \
     -XX:MetaspaceSize=256m -XX:MaxMetaspaceSize=512m \
     -XX:MaxDirectMemorySize=1G -XX:+PrintGCDetails \
     -XX:+PrintGCDateStamps  -Xloggc:gc.log \
@@ -384,13 +412,13 @@ nohup java -Xms9G -Xmx24G -XX:ReservedCodeCacheSize=256m \
     -XX:+CMSScavengeBeforeRemark -XX:+ParallelRefProcEnabled \
     -XX:+HeapDumpOnOutOfMemoryError \
     -XX:+UseCMSInitiatingOccupancyOnly  -XX:CMSInitiatingOccupancyFraction=70 \
-    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf &
+    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf
 ```
 
 #### Option 2: JDK 17 on arm64
 
 ```bash
-nohup java -Xms9G -Xmx24G -XX:+UseZGC \
+java -Xms9G -Xmx24G -XX:+UseZGC \
     -Xlog:gc,gc+heap:file=gc.log:time,tags,level:filecount=10,filesize=100M \
     -XX:ReservedCodeCacheSize=256m \
     -XX:+UseCodeCacheFlushing \
@@ -398,7 +426,7 @@ nohup java -Xms9G -Xmx24G -XX:+UseZGC \
     -XX:MaxMetaspaceSize=512m \
     -XX:MaxDirectMemorySize=1g \
     -XX:+HeapDumpOnOutOfMemoryError \
-    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf &
+    -jar build/libs/FullNode.jar --witness -c framework/src/main/resources/config.conf
 ```
 
 ### Master-Slave Mode for Block Production FullNodes
@@ -511,7 +539,7 @@ To avoid specifying the private key in plaintext within the configuration file, 
 
         Do not use `keystore new` merely to migrate an existing SR: it generates a random key that cannot produce blocks for that SR unless its derived address is first authorized as the SR's witness permission. For a new SR identity, or as part of a planned witness-permission rotation, you may generate a new key with [`keystore new`](toolkit.md#generate-a-keystore) or the `registerwallet` command from `wallet-cli`, then complete the required on-chain registration or permission update before starting block production.
 
-        `java -jar build/libs/FullNode.jar --keystore-factory` remains available for compatibility but is deprecated and will be removed in a future release. Starting from version 4.8.1, a separate `KeystoreFactory.jar` is no longer provided.
+        Use the Toolkit commands above for keystore management. FullNode does not support `--keystore-factory`, and the standalone `KeystoreFactory.jar` is no longer distributed.
 
 2. **Starting a Block Production Node**:
 

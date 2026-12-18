@@ -258,6 +258,8 @@ Only domains in `node.backup.members` are refreshed periodically, every 60 secon
 
 Domain names in these peer configuration items use ordinary DNS A/AAAA resolution. This is separate from the DNS tree node-discovery mechanism configured through `node.dns.treeUrls`.
 
+For P2P handshakes, the node uses `node.discovery.external.ip` only if automatic IPv4 detection fails and the host has an IPv4 stack. Leave it empty or supply an IPv4 literal without a port. A hostname or IPv6 address here prevents startup, even though the peer lists above accept both. Check `Local ipv4` in the startup log to confirm the address used for P2P handshakes.
+
 ### Persistent Nodes from Database
 
 When persistence is enabled, nodes in the routing table are periodically written to the database and reused on restart:
@@ -313,11 +315,12 @@ node {
 
 Note: `minConnections` must not exceed `maxConnections`, and `minActiveConnections` must not exceed `minConnections`; otherwise the node will automatically clamp them at startup.
 
+Inbound connections waiting for the P2P handshake have separate limits. At most two handshakes can be pending per IP address, including trusted IPs. Once the total reaches 1,016, only trusted IPs can use the remaining slots, up to 1,024 in total. Increasing `node.maxConnections` does not raise these limits.
 
 
 ### Active Connection (Active Peers)
 
-Active peers come from three sources:
+The node selects outbound connection targets from configured peers, peer discovery, and DNS trees.
 
 - Configured active peers (high priority). These connections are made regardless of discovery settings:
 
@@ -349,18 +352,31 @@ node {
   ```
   
   Compared to traditional static seed node list, the DNS tree mechanism offers advantages in P2P network bootstrapping, such as dynamic node updates and resistance to attacks.
-  
+
+  If you previously published a DNS tree, see the [DNS tree migration guide](https://github.com/tronprotocol/java-tron/blob/master/p2p/README.md#124-migration-for-previously-generated-tree-urls) to check whether its URL needs updating.
+
+### Publishing a DNS node list
+
+To publish a DNS tree, set `node.dns.publish = true` and configure the following settings under `node.dns`.
+
+- Supply `dnsDomain`, `dnsPrivate`, `accessKeyId`, and `accessKeySecret`. Use a 64-digit hexadecimal signing key for `dnsPrivate`. Keep the key and provider credentials private.
+- Set `serverType` to `"aws"` and supply `awsRegion`, or set it to `"aliyun"` and supply `aliyunDnsEndpoint`.
+- Use a positive `changeThreshold` and a `maxMergeSize` from 1 through 5. A value of `0` selects the corresponding default (`0.1` and `5`, respectively). Other out-of-range values prevent startup.
+
+### Manage peers at runtime
+
+Use [Admin JSON-RPC](admin_rpc.md) to inspect connections, manage peers, and block or unblock IP addresses without restarting the node.
 
 ### Passive Connections
 
--  The current node will always accept connection requests from nodes listed under `node.passive`
+The node treats IPs in `node.passive` as trusted for incoming connections. Trusted peers bypass the usual connection count checks, but the handshake limits and manual IP blocklist still apply.
 
 
 ```properties
 node {
   ...
   passive = [
-    # Passive accept connection in any case
+    # Trusted peers for inbound connections
     # Sample entries:
     # "192.0.2.20:18888",
     # "passive.example.com:18888"
@@ -369,7 +385,7 @@ node {
  }
 ```
 
-- Other nodes: While a node is discovering other nodes, it will also be discovered by other nodes, and these nodes may also initiate connections to the current node actively.
+Other nodes that discover your node can also initiate connections to it.
 
 Unlike node discovery, which uses UDP, peer connections use Transmission Control Protocol (TCP) on the same port (18888 by default). However, the port number bound for passive connection is the same as that bound for node discovery. If a node does not want to accept passive connections for security reasons, it can close the TCP 18888 port through the firewall. If a node disables passive connections, the entire network topology will be as shown in the figure below:
 
@@ -467,7 +483,7 @@ If your java-tron node fails to connect to peers, check the following common cau
   
 - **Not accepting inbound connections**
 
-    Configure `node.passive` to accept connections from trusted peers.
+    Check the listening port and firewall rules. For a trusted peer, check `node.passive` and verify that the IP is absent from the [manual blocklist](admin_rpc.md#choose-a-peer-operation).
   
 - **Shasta Testnet unsupported**
 
