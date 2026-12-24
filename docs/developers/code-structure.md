@@ -2,7 +2,7 @@
 ## Code Structure
 java-tron is a TRON network client developed based on the Java language. It implements all the functions mentioned in the TRON white paper, including consensus mechanism, cryptography, database, TVM virtual machine, network management, etc. Starting java-tron runs a TRON node. This document details the code structure of java-tron and introduces the functions of its various modules to facilitate code analysis and development.
 
-java-tron adopts a modular code structure; the code structure is clear and easy to maintain and expand. The core of java-tron consists of 7 modules: [Protocol](#protocol), [Common](#common), [Chainbase](#chainbase), [Consensus](#consensus), [Actuator](#actuator), [Crypto](#crypto), [Framework](#framework). This document introduces the functions of these 7 core modules and their code organization. In addition, java-tron includes three auxiliary modules:
+java-tron adopts a modular code structure; the code structure is clear and easy to maintain and expand. The core of java-tron consists of 8 modules: [Protocol](#protocol), [P2P](#p2p), [Common](#common), [Chainbase](#chainbase), [Consensus](#consensus), [Actuator](#actuator), [Crypto](#crypto), [Framework](#framework). This document introduces the functions of these 8 core modules and their code organization. In addition, java-tron includes three auxiliary modules:
 
 * `plugins` - A set of node maintenance tools (Toolkit), providing offline database operations such as lite, convert, copy, move, and archive, as well as keystore management commands
 * `platform` - CPU architecture adaptation module that combines shared code from `common` with build-time-selected implementations from `x86` or `arm`, including math operations and market order comparators
@@ -37,12 +37,41 @@ The above protocols adopt the [`Google Protobuf`](https://developers.google.com/
 
 * `api/` - The gRPC interface and data structure provided by the java-tron node externally
 * `core/` - Data structure for communication between nodes and between modules within nodes
-    * `Discover.proto` - Node discovers related data structures
+    * `Discover.proto` - Defines `Endpoint` and `BackupMessage`
     * `TronInventoryItems.proto` - Data structure related to block transferring between nodes
     * `contract/` - Contract related data structures
     * `Tron.proto` - Other important data structures, including accounts, blocks, transactions, resources, super representatives, voting, and proposals...
 
 
+
+### P2P
+
+The [p2p](https://github.com/tronprotocol/java-tron/tree/master/p2p) module handles peer discovery, DNS-based node lists, TCP connections, and keep-alive messages. The UDP discovery messages are defined in `p2p/src/main/proto/Discover.proto`.
+
+```
+|-- p2p/src/main
+    |-- java/org/tron/p2p
+    |   |-- P2pConfig.java
+    |   |-- P2pEventHandler.java
+    |   |-- P2pService.java
+    |   |-- base
+    |   |-- connection
+    |   |-- discover
+    |   |-- dns
+    |   |-- example
+    |   |-- exception
+    |   |-- stats
+    |   |-- utils
+    |-- proto
+        |-- Connect.proto
+        |-- Discover.proto
+```
+
+* `P2pService.java` - Starts and stops the P2P service and manages peer connections
+* `P2pEventHandler.java` - Defines callbacks for peer connections, disconnections, and incoming messages
+* `connection/` - Manages TCP connections, handshakes, and keep-alive messages
+* `discover/` - Discovers peers over UDP
+* `dns/` - Publishes and retrieves DNS-based node lists
 
 ### Common
 
@@ -55,7 +84,6 @@ The common module encapsulates common components and tools, such as exception ha
     |-- common
     |   |-- args
     |   |-- cache
-    |   |-- config
     |   |-- cron
     |   |-- entity
     |   |-- es
@@ -69,11 +97,12 @@ The common module encapsulates common components and tools, such as exception ha
     |   |-- setting
     |   |-- utils
     |-- core
-        |-- config
-        |-- db
-        |-- db2
-        |-- exception
-        |-- vm
+    |   |-- config
+    |   |-- db
+    |   |-- db2
+    |   |-- exception
+    |   |-- vm
+    |-- json
 ```
 
 
@@ -204,12 +233,13 @@ Actuator module defines the `Actuator` interface, which includes 4 different met
 Depending on their businesses, developers may set up Actuator accordingly and customize the processing of different types of transactions.
  
 ### Crypto
-The Crypto module is relatively independent yet crucial to the system. Data security in java-tron is almost entirely guaranteed by this module. Currently, SM2 and ECKey encryption algorithms are supported.
+The Crypto module provides digital signatures, address derivation, and keystore management.
 
 [crypto](https://github.com/tronprotocol/java-tron/tree/develop/crypto) module's source code is located at: `https://github.com/tronprotocol/java-tron/tree/develop/crypto`, its directory structure is as follows:
 ```
 |-- crypto/src/main/java/org/tron
     |-- common
+    |   |-- bloom
     |   |-- crypto
     |       |-- Blake2bfMessageDigest.java
     |       |-- ECKey.java
@@ -217,10 +247,8 @@ The Crypto module is relatively independent yet crucial to the system. Data secu
     |       |-- Rsv.java
     |       |-- SignInterface.java
     |       |-- SignUtils.java
-    |       |-- SignatureInterface.java
     |       |-- cryptohash
     |       |-- jce
-    |       |-- sm2
     |       |-- zksnark
     |-- keystore
         |-- Credentials.java
@@ -229,12 +257,12 @@ The Crypto module is relatively independent yet crucial to the system. Data secu
         |-- WalletUtils.java
 ```
 
-* `common/crypto` - Provides cryptographic primitives and implementations; `ECKey.java` provides an ECDSA implementation over secp256k1, `sm2` provides an SM2 signature implementation, and `zksnark` provides implementations of cryptographic primitives used in zero-knowledge proofs
+* `common/crypto` - Provides cryptographic primitives and implementations; `ECKey.java` provides an ECDSA implementation over secp256k1, and `zksnark` provides implementations of cryptographic primitives used in zero-knowledge proofs
 * `keystore` - Provides keystore file management utilities
 
 ### Framework
 
-The Framework module serves as the core of java-tron and the primary entry point for the node. It manages the initialization of all other modules and handles the core business logic. The framework module includes the services provided externally as well as the block broadcasting and processing procedures; low-level peer discovery and connection transport are provided by the external libp2p dependency, while the TRON protocol layer (handshake, keep-alive, message dispatch, synchronization, and broadcast) is still handled by the framework's `core/net`.
+The Framework module serves as the core of java-tron and the primary entry point for the node. It manages the initialization of all other modules and handles the core business logic. The framework module includes the services provided externally as well as the block broadcasting and processing procedures. The [P2P](#p2p) module handles peer discovery, TCP connections, transport handshakes, and keep-alive messages, while the framework's `core/net` handles application handshakes, message dispatch, synchronization, and broadcast.
 
 [framework](https://github.com/tronprotocol/java-tron/tree/develop/framework) module's source code is located at:  `https://github.com/tronprotocol/java-tron/tree/develop/framework`, its directory structure is as follows:
 
@@ -249,6 +277,7 @@ The Framework module serves as the core of java-tron and the primary entry point
     |   |-- zksnark
     |-- core
     |   |-- Wallet.java
+    |   |-- admission
     |   |-- capsule
     |   |-- config
     |   |-- consensus
@@ -256,6 +285,9 @@ The Framework module serves as the core of java-tron and the primary entry point
     |   |-- metrics
     |   |-- net
     |   |-- services
+    |   |   |-- admin
+    |   |   |-- http
+    |   |   |-- jsonrpc
     |   |-- trie
     |   |-- zen
     |-- program
@@ -263,13 +295,14 @@ The Framework module serves as the core of java-tron and the primary entry point
 ```
 
 * `program/FullNode.java` - It is the entry point of the program and initializes external HTTP, gRPC and json-rpc interface services
-* `core/services` - Defines the externally provided services, its subdirectory `http/` contains all http interface processing classes, `jsonrpc/` contains all json-rpc interface processing classes
+* `core/services` - Implements the node's HTTP, gRPC, and JSON-RPC services
+    * `http/servlets/` - Contains the HTTP handlers. See the [Development Example](demo.md).
+    * `jsonrpc/` - Implements the public JSON-RPC API
+    * `admin/` - Implements the node administration JSON-RPC API over IPC and HTTP
 * `core/net` - Message processing and network business logic, its subdirectory `service/` handles transaction and block broadcasting, block fetching and synchronization logic
 * `core/db/Manager.java` - Transaction and block verification and processing logic
 
-> **Note**: In earlier versions, the underlying implementations of node discovery and node connection management were located in the `common/overlay` directory (with subdirectories such as `discover` and `server`) of the framework module. This underlying P2P network layer has since been extracted into a standalone external dependency, [`io.github.tronprotocol:libp2p`](https://github.com/tronprotocol/libp2p), and the framework module no longer contains the `common/overlay` and `common/net` directories. Low-level peer discovery and connection transport are now provided by the libp2p library, which the framework integrates with through `core/net` (e.g. `TronNetService`). The TRON protocol layer above it — handshake, keep-alive, message dispatch, synchronization, broadcast, and peer business-state management — remains in `core/net`.
-
-> The networking layer above lives in `core/net`. For a detailed walkthrough of the P2P network subsystem — block synchronization, and block & transaction broadcast — see [P2P Network Deep Dive](network.md).
+> `core/net/TronNetService.java` starts the local P2P service and registers the node's message handler. For details, see [P2P Network Deep Dive](network.md).
 
 ### Summary
 This article mainly introduces the code structure of java-tron, as well as the function, location and directory structure of each functional module. Through this article, you will have a general understanding of the overall structure and key interfaces of java-tron, which is helpful for subsequent code analysis and development.

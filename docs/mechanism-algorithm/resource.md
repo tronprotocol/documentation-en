@@ -192,7 +192,7 @@ _**Fee Deduction for Exceptions**_
 
 Contract execution can be interrupted for various reasons, with different rules for Energy deduction:
 
-* **Normal Interruption (`REVERT`):** If a contract exits due to a `REVERT` instruction, only the Energy for the instructions executed up to that point is deducted.
+* **Normal Interruption (`REVERT`):** If a contract exits due to a `REVERT` instruction without an accompanying exception, such as a timeout, only the Energy for the instructions executed up to that point is deducted.
 * **Exceptional Interruption:** Errors that terminate transaction execution, such as timeouts or invalid instructions, consume the transaction's entire Energy budget. An exception is `TRANSFER_FAILED`, which consumes only the Energy used before the failure. Users can limit the caller's Energy consumption by setting the transaction's `fee_limit`.
 
 #### Energy Recovery

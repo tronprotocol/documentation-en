@@ -64,7 +64,7 @@ The protobuf message definition and field-level documentation of each contract a
 
 - `owner_address`: The address of the account creating the new account.
 - `account_address`: The target address to create.
-- `type`: The type assigned to the new account: `0` for a normal account (`Normal`), `1` for an `AssetIssue` account (used by genesis accounts), or `2` for a smart contract account (`Contract`).
+- `type`: The type assigned to the new account: `0` for a normal account (`Normal`), `1` for an `AssetIssue` account (used by genesis accounts), or `2` for a smart contract account (`Contract`). Only `Normal` (`0`) is accepted into the transaction pool for `AccountCreateContract`.
 
 Setting `type` to `Contract` does not deploy a smart contract. Use `CreateSmartContract` for deployment; it also creates the contract account.
 
