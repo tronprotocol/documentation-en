@@ -72,7 +72,7 @@ Use the documentation manifest to discover every Markdown page published on the 
 
 - [Releases and Upgrades](https://tronprotocol.github.io/documentation-en/releases/): Node upgrade procedures, release-package signature verification, and version history.
 - [Release History](https://tronprotocol.github.io/documentation-en/releases/versions/): Public java-tron releases ordered newest to oldest, with release dates, included TIPs, release notes, and available specification pages.
-- [Release Signature Verification](https://tronprotocol.github.io/documentation-en/releases/signature_verification/): Signature verification with GPG for GreatVoyage-v4.7.0.1 and later, and with TRON account signatures for earlier releases.
+- [Release Integrity Verification](https://tronprotocol.github.io/documentation-en/releases/signature_verification/): GPG and TRON-address procedures for verifying java-tron release packages, plus historical signature information.
 
 ## Optional
 

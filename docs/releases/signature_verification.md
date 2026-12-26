@@ -3,7 +3,6 @@
 # Verify java-tron release signatures
 
 Before you run java-tron for the first time or upgrade a node, verify the signature on the JAR you downloaded. This confirms that the file came from the java-tron project and hasn't changed since it was signed.
-{ #overview }
 
 For GreatVoyage-v4.7.0.1 and later, [verify the signature with GPG](#gpg-signature-verification-process). For earlier releases, [verify the signature against the project's TRON account](#tron-address-signature-verification-process).
 
