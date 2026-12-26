@@ -1,4 +1,6 @@
-# Verify java-tron release signatures { #java-tron-release-package-signature-verification }
+<div id="java-tron-release-package-signature-verification"></div>
+
+# Verify java-tron release signatures
 
 Before you run java-tron for the first time or upgrade a node, verify the signature on the JAR you downloaded. This confirms that the file came from the java-tron project and hasn't changed since it was signed.
 { #overview }
@@ -139,6 +141,8 @@ primary key: EF0DEC5E337108873D7F6CD8F250625566821CF5
 
 Use the new key to verify the JAR only if both checks pass. If GPG warns that a key has expired or isn't trusted, see [Common GPG messages](#gpg-messages).
 
+<div id="3-verify-the-signature"></div>
+
 ### 4. Verify the signature on the JAR { #verify-file }
 
 In the directory containing the JAR and its signature file, run `gpg --verify` with the signature file first and the JAR second:
@@ -210,6 +214,8 @@ First, check that the SHA-256 hash of your local file matches the published hash
 
 The example below uses `FullNode.jar` from `Odyssey-3.7`. Find the entry for your version and file in [Hashes and signatures for earlier releases](#historical-version-signature-information) or on the [java-tron releases page](https://github.com/tronprotocol/java-tron/releases). For `FullNode.jar`, use `FullNode sha256sum` and `FullNode signature` from the same release, not the values for `SolidityNode`.
 
+<div id="2-verify-the-release-packages-integrity"></div>
+
 ### 1. Check the SHA-256 hash of the file { #check-sha256 }
 
 In the directory where you saved the JAR, run the command for your operating system. If you downloaded a different file, replace `FullNode.jar` with its filename.
@@ -225,6 +231,8 @@ The first column contains the SHA-256 hash of your file. Compare all 64 hexadeci
 
 If the hashes differ, do not use the file. Check the version and filename, download the file again, and recalculate the hash.
 
+<div id="3-check-the-release-package-signature"></div>
+
 ### 2. Verify the signature on the hash { #check-tron-signature }
 
 Use [TronWeb](https://tronweb.network/docu/docs/intro/)'s `Trx.verifySignature` method to check whether the specified TRON account signed the hash. **It does not read the JAR on your computer.**
@@ -232,6 +240,7 @@ Use [TronWeb](https://tronweb.network/docu/docs/intro/)'s `Trx.verifySignature` 
 For any other release or file, replace the example hash with the SHA-256 hash you calculated in step 1 and use the matching published signature. Running the example unchanged checks only the sample hash and signature.
 
 Once the hashes match, make sure you have Node.js and npm installed. If your project doesn't already use TronWeb, install it from the project directory:
+{ #1-install-tronweb }
 
 ```bash
 npm install tronweb
