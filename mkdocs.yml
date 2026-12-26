@@ -131,7 +131,7 @@ nav:
   - Releases:
       - Overview: releases/index.md
       - Upgrade a node: releases/upgrade-instruction.md
-      - Verify release integrity: releases/signature_verification.md
+      - Verify release signatures: releases/signature_verification.md
       - Release history: releases/versions/index.md
   - Appendix:
       - Glossary: glossary.md

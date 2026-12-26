@@ -1,143 +1,280 @@
-# java-tron Release Package Signature Verification
+<div id="java-tron-release-package-signature-verification"></div>
 
-This document provides developers with instructions on how to verify the signature of the TRON java-tron executable file to ensure its **authenticity** and **integrity**. The signature verification process requires three key pieces of information: the executable file to be verified, its digital signature, and the public key corresponding to the private key used for signing. The verification principle is to use the content of the executable file and its signature to derive the signing public key and compare it with the public key officially released on the [java-tron](https://github.com/tronprotocol/java-tron) GitHub repository. If they match, it confirms that the java-tron executable you obtained is consistent with the one published on GitHub and has not been tampered with.
+# Verify java-tron release signatures
 
-TRON's signing method for java-tron release packages has been adjusted:
+Before you run java-tron for the first time or upgrade a node, verify the signature on the JAR you downloaded. This confirms that the file came from the java-tron project and hasn't changed since it was signed.
 
-* **For new versions released on or after January 3, 2023**: **GPG** is used for signing and verification.
-* **For versions released before January 3, 2023**: A **specific TRON account's public and private keys** were used for signing and verification.
+For GreatVoyage-v4.7.0.1 and later, [verify the signature with GPG](#gpg-signature-verification-process). For earlier releases, [verify the signature against the project's TRON account](#tron-address-signature-verification-process).
 
-This document will detail both of these signature verification processes.
+## Verify a release with GPG { #gpg-signature-verification-process }
 
+You need the JAR, its signature file, and the public key for that signature. GPG checks that the signature matches the JAR. To confirm who signed it, you also need to check the key fingerprint.
 
-## GPG Signature Verification Process
+### 1. Choose the signature file and public key { #keys-by-version }
 
-For java-tron versions released after January 3, 2023, you must use GPG for signature verification. The java-tron executable and its corresponding signature file are published together on the [GitHub Releases page](https://github.com/tronprotocol/java-tron/releases). Please follow the steps below to perform GPG signature verification.
+Find your version on the [java-tron releases page](https://github.com/tronprotocol/java-tron/releases) and expand **Assets**.
 
-### 1. Install GPG
+GreatVoyage-v4.8.3 marked the transition to a new release signing key. The same signature filename can correspond to different keys in different releases. Use both the version and the filename to choose the public key for `FullNode.jar`:
 
-If you have already installed GPG, you can skip this step. Otherwise, install it using the command for your operating system:
+| java-tron version | Signature file | Public key |
+| :--- | :--- | :--- |
+| GreatVoyage-v4.7.0.1 through GreatVoyage-v4.8.3 | `FullNode.jar.sig` | [Old key](#release-keys) |
+| GreatVoyage-v4.8.3 only | `FullNode.jar.new.sig` | [New key](#release-keys) |
+| After GreatVoyage-v4.8.3 | `FullNode.jar.sig` | [New key](#release-keys) |
+
+[GreatVoyage-v4.8.3](https://github.com/tronprotocol/java-tron/releases/tag/GreatVoyage-v4.8.3) includes two signatures for the same `FullNode.jar`:
+
+- `FullNode.jar.sig` contains the signature made with the old key.
+- `FullNode.jar.new.sig` contains the signature made with the new key.
+
+**You only need to verify one of the two signatures.** Download the JAR and the signature file you chose from the same release. Save both files in the same directory.
+
+The examples below use the new public key to verify `FullNode.jar` against `FullNode.jar.new.sig` from GreatVoyage-v4.8.3.
+
+### 2. Install GPG and import the public keys { #import-key }
+
+#### Install GPG { #1-install-gpg }
+
+Use a supported version of GnuPG. If you don't already have GPG, run the command for your operating system:
+
+- **macOS (Homebrew):** `brew install gnupg`
+- **Debian or Ubuntu:** `sudo apt install gnupg`
+
+#### Import the public keys { #2-import-the-public-key }
+
+Import the public key that matches the signature file you chose in [step 1](#keys-by-version). You don't need to reimport a key that's already in your keyring. If you haven't updated it in a while, we recommend refreshing it before verification to check for revocations or changes to its expiration date.
+
+**If this is your first time using the new key, you need both public keys.** Use the old key to [verify the key transition statement](#confirm-the-new-key) and the new key to verify the JAR.
+
+**New public key**
 
 ```bash
-brew install gpg
+gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys EF0DEC5E337108873D7F6CD8F250625566821CF5
 ```
 
-* **Debian, Ubuntu, or other Linux distributions**:
+**Old public key**
 
 ```bash
-sudo apt install gpg
+gpg --keyserver hkps://keyserver.ubuntu.com --recv-keys 07B23298AEA4E006BD9A42DE785FB96D2C7C3CA5
 ```
 
-### 2. Import the Public Key
+If the keyserver returns `No data`, retry the import command for that key.
 
-If you have previously imported the public key, you can skip this step, as it only needs to be imported once.
+#### Check the key fingerprints
 
-First, get the **public key hash** and **UID** of the java-tron release package GPG signature from the [java-tron GitHub repository](https://github.com/tronprotocol/java-tron?tab=readme-ov-file#integrity-check). For example:
+Each primary key and subkey has its own fingerprint:
+
+- The **primary key** (`pub`) certifies the subkeys. Use its full fingerprint to identify the release key.
+- The **signing subkey** (`sub`, marked `[S]`) signs release files. GPG may show both fingerprints when you verify a signature.
+
+Both release keys have the same user ID, `build_tron <build@tron.network>`. Don't rely on the user ID or a short key ID to identify a key.
+
+Run `gpg --fingerprint` to view the fingerprints of your local keys. The full primary key fingerprint appears directly below `pub`. Some versions of GPG also display the subkey fingerprint below each `sub` entry. **Before you use the new key for the first time, check both primary key fingerprints.**
+
+To check the new key, run:
+
+```bash
+gpg --fingerprint EF0DEC5E337108873D7F6CD8F250625566821CF5
+```
+
+To check the old key, run:
+
+```bash
+gpg --fingerprint 07B23298AEA4E006BD9A42DE785FB96D2C7C3CA5
+```
+
+Compare the full fingerprint below `pub` in the output with the corresponding [published primary key fingerprint](#release-keys). Ignore spaces, but check every digit.
+
+If GPG can't find the key, import it again. If the fingerprints don't match, stop.
+
+#### Official java-tron release key fingerprints { #release-keys }
 
 ```text
-pub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
-uid: build@tron.network
+New key
+pub: EF0D EC5E 3371 0887 3D7F 6CD8 F250 6255 6682 1CF5
+sub: A00C 68FF 75A2 E766 F17F 4E89 5537 B049 7A79 1BAA
+
+Old key
+pub: 07B2 3298 AEA4 E006 BD9A 42DE 785F B96D 2C7C 3CA5
+sub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
 ```
 
-Then, import the public key from the GPG public key server to your local machine using the public key hash:
+### 3. Verify the key transition statement { #confirm-the-new-key }
+
+Before you use the new key for the first time, verify the key transition statement. The java-tron project signed it with the old key to confirm the fingerprint of the new primary key.
+
+[Skip to step 4](#verify-file) if you're verifying the JAR with the old key, or if you've already verified the statement and matched the new key's fingerprint.
+
+Open the [key transition statement on GitHub](https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/docs/gpg-transition.asc) and click **Download raw file** to save `gpg-transition.asc`. In the directory where you saved it, run:
 
 ```bash
-gpg --recv-keys "1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B"
+gpg --output - --verify gpg-transition.asc
 ```
 
-If the public key import is successful, you will see output similar to this:
+The `--verify` option checks the signature. The `--output -` option prints the signed text to your terminal. The examples below show GPG output in English. The wording may vary with your GPG version and language settings.
 
-```bash
-gpg: key 785FB96D2C7C3CA5: "build_tron <build@tron.network>" public key imported
-gpg: Total number processed: 1
-gpg:               imported: 1
-```
+**If GPG reports that the primary key or signing subkey used to sign the statement has been revoked, stop.** Check the [java-tron release notes](https://github.com/tronprotocol/java-tron/releases) and official security advisories before proceeding.
 
-### 3. Verify the Signature
+Check both the signature and the signed text:
 
-Assuming the executable you want to verify is `FullNode.jar` and its corresponding signature file is `FullNode.jar.sig`, run the following command to verify the signature:
+**First, verify the signature on the statement.** Look for `Good signature` and check that the full fingerprint after `using RSA key` matches the [old signing subkey fingerprint](#release-keys):
 
-```bash
-gpg --verify FullNode.jar.sig FullNode.jar
-```
-
-If the signature verification passes, you will see the following text:
-
-```bash
-gpg: Signature made Wed Jan  6 12:21:51 2023 CST
-gpg:                using RSA key 1254F859D2B1BD9F66E7107D F859BCB44A28290B
+```text
+gpg:                using RSA key 1254F859D2B1BD9F66E7107DF859BCB44A28290B
 gpg: Good signature from "build_tron <build@tron.network>" [unknown]
-gpg: WARNING: This key is not certified with a trusted signature!
-gpg:          There is no indication that the signature belongs to the owner.
-Primary key fingerprint: 07B2 3298 AEA4 E006 BD9A  42DE 785F B96D 2C7C 3CA5
-Subkey fingerprint: 1254 F859 D2B1 BD9F 66E7  107D F859 BCB4 4A28 290B
 ```
 
-If the verification fails, it will display text like `Bad signature from "build_tron <build@tron.network>"`.
-
-
-## TRON Address Signature Verification Process
-
-For java-tron versions released before January 3, 2023, the release packages were signed by the TRON account `TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2`. The signing process is as follows:
-
-1.  First, the SHA256 hash of the executable file is calculated.
-2.  Then, the SHA256 hash is signed with the private key of the TRON account.
-
-The SHA256 hash and signature result for the release packages can be found in the [Historical Version Signature Information](#historical-version-signature-information) section of this document or on the [GitHub Releases page](https://github.com/tronprotocol/java-tron/releases).
-
-Here, we will use the popular TRON JavaScript library, [TronWeb](https://tronweb.network/docu/docs/intro/), to demonstrate the signature verification process. TronWeb provides the `Trx.verifySignature` interface to verify signatures. A successful verification will return `true`; otherwise, it returns `false`. Please follow the process below to verify.
-
-### 1. Install TronWeb
-
-If you have already installed TronWeb, you can skip this step. Otherwise, install it using the following command:
+If GPG shows only a key ID after `using RSA key`, run this command to get the full signing subkey fingerprint:
 
 ```bash
-npm install -g tronweb
+gpg --status-fd 1 --verify gpg-transition.asc
 ```
 
-### 2. Verify the Release Package's Integrity
+If the output includes `[GNUPG:] REVKEYSIG`, stop even if you also see `VALIDSIG`. Otherwise, find the line that starts with `[GNUPG:] VALIDSIG`. Compare the first fingerprint after `VALIDSIG` with the `sub` value under **Old key** in step 2. Check the entire fingerprint, not just the key ID or the last few digits.
 
-To ensure the integrity of the release package, you need to check if its SHA256 hash matches the hash provided in the release information.
+**Next, check the new key's fingerprint against the signed statement.** In the text printed by the first command, find `They will transition to the following new GPG key:`. Compare the `primary key` value in that section with the new primary key fingerprint you checked in step 2. Ignore spaces.
 
-For the `Odyssey-3.7` version, for example:
-
-* The release package file name is: `FullNode.jar`
-* The release package's SHA256 is: `2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e`
-* The signature is: `21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b`
-
-On your system, execute the following command to calculate the SHA256 hash of `FullNode.jar`:
-
-* **macOS**:
-
-```bash
-shasum -a 256 FullNode.jar
+```text
+primary key: EF0DEC5E337108873D7F6CD8F250625566821CF5
 ```
 
-* **Debian, Ubuntu, and other Debian-derived systems**:
+Use the new key to verify the JAR only if both checks pass. If GPG warns that a key has expired or isn't trusted, see [Common GPG messages](#gpg-messages).
 
-```bash
-sha256sum FullNode.jar
+<div id="3-verify-the-signature"></div>
+
+### 4. Verify the signature on the JAR { #verify-file }
+
+In the directory containing the JAR and its signature file, run `gpg --verify` with the signature file first and the JAR second:
+
+```text
+gpg --verify <signature-file> <release-file>
 ```
 
-Compare the hash value from the command's output with the hash provided in the release information.
+Replace `<signature-file>` and `<release-file>` with the filenames, without the angle brackets. GPG uses the signature to find the corresponding public key in your local keyring. You don't need to specify the key.
 
-### 3. Check the Release Package Signature
-
-Use the `tronweb`'s `Trx.verifySignature` interface to verify the release package's signature. Execute the following JavaScript code in your command line:
+For `FullNode.jar.new.sig` in GreatVoyage-v4.8.3, run:
 
 ```bash
-# Trx.verifySignature(SHA256, ADDRESS, SIGNATURE));
-node -e 'console.log(require("tronweb").Trx.verifySignature(
-    "2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e",
-    "TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2",
-    "21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b"
+gpg --verify FullNode.jar.new.sig FullNode.jar
+```
+
+### 5. Check the verification results { #check-result }
+
+For the GreatVoyage-v4.8.3 example, look for these lines in the GPG output:
+
+```text
+gpg:                using RSA key A00C68FF75A2E766F17F4E895537B0497A791BAA
+gpg: Good signature from "build_tron <build@tron.network>" [unknown]
+Primary key fingerprint: EF0D EC5E 3371 0887 3D7F  6CD8 F250 6255 6682 1CF5
+```
+
+Verification succeeds only if all three checks pass:
+
+- **The signature is valid.** GPG reports `Good signature`, which means the signature matches the JAR.
+- **The primary key fingerprint matches.** The fingerprint in the output matches the [published fingerprint](#release-keys) for the key you selected in [step 1](#keys-by-version).
+- **No revocation warning appears.** GPG does not indicate that either the primary key or the signing subkey has been revoked.
+
+This example uses the new key. Compare the entire `Primary key fingerprint` with the `pub` value under **New key** in step 2, ignoring spaces.
+
+If the output doesn't include `Primary key fingerprint`, [look up the primary key fingerprint](#missing-primary-fingerprint) before you continue.
+
+**Do not run the JAR if any check fails or you can't confirm the primary key fingerprint.** See [Common GPG messages](#gpg-messages) for troubleshooting steps.
+
+#### If GPG doesn't show the primary key fingerprint { #missing-primary-fingerprint }
+
+Use the signing subkey fingerprint after `using RSA key` to look up the primary key. In this example, the signing subkey fingerprint is `A00C68FF75A2E766F17F4E895537B0497A791BAA`:
+
+```bash
+gpg --fingerprint A00C68FF75A2E766F17F4E895537B0497A791BAA
+```
+
+For a different release or signature file, use the signing subkey fingerprint from your own GPG output. If GPG shows only a key ID, you can pass that ID to `gpg --fingerprint` instead.
+
+**Use the key ID only to look up the key.** Compare the full fingerprint below `pub` with the corresponding [published primary key fingerprint](#release-keys) in step 2. If the lookup returns more than one key or you can't tell which key signed the JAR, do not run it.
+
+### Common GPG messages { #gpg-messages }
+
+The table lists common messages in English. The exact wording depends on your GPG version and language settings.
+
+| GPG message | What to do |
+| :--- | :--- |
+| `no valid OpenPGP data found` | GPG couldn't read the OpenPGP data. Make sure you downloaded the complete signature file or transition statement, not the GitHub page that displays it. |
+| `Can't check signature: No public key` | GPG couldn't find the public key. [Import the correct key](#import-key) and try again. The transition statement requires the old key. |
+| `BAD signature` | The signature doesn't match the file. Check that both files come from the same release and that the filenames correspond. Download both files again and retry verification. |
+| `WARNING: This key has been revoked ...`, `WARNING: This subkey has been revoked ...`, or `REVKEYSIG` | The primary key or signing subkey has been revoked. Stop even if GPG reports `Good signature`. If you're verifying the transition statement, don't rely on it to authenticate the new key. If you're verifying the JAR, don't run it. Check the [java-tron release notes](https://github.com/tronprotocol/java-tron/releases) and official security advisories for next steps. |
+| `WARNING: This key is not certified with a trusted signature!` | GPG can't establish the key owner's identity through its web of trust. You can disregard this warning only if the signature is valid, the full primary key fingerprint matches, and GPG reports no revocation. |
+| `Note: This key has expired!` | The old signing subkey expires on January 3, 2027. Expiration alone doesn't invalidate signatures made while the subkey was valid. You still need to verify the signature, check the primary key fingerprint, and make sure GPG reports no revocation. |
+
+## Verify a release with a TRON account signature { #tron-address-signature-verification-process }
+
+Before GreatVoyage-v4.7.0.1, the java-tron project signed SHA-256 hashes of release files with the TRON account `TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2`.
+
+First, check that the SHA-256 hash of your local file matches the published hash. Then verify that the signature on that hash came from the account above. **Both checks are required.**
+
+The example below uses `FullNode.jar` from `Odyssey-3.7`. Find the entry for your version and file in [Hashes and signatures for earlier releases](#historical-version-signature-information) or on the [java-tron releases page](https://github.com/tronprotocol/java-tron/releases). For `FullNode.jar`, use `FullNode sha256sum` and `FullNode signature` from the same release, not the values for `SolidityNode`.
+
+<div id="2-verify-the-release-packages-integrity"></div>
+
+### 1. Check the SHA-256 hash of the file { #check-sha256 }
+
+In the directory where you saved the JAR, run the command for your operating system. If you downloaded a different file, replace `FullNode.jar` with its filename.
+
+- **macOS:** `shasum -a 256 FullNode.jar`
+- **Linux:** `sha256sum FullNode.jar`
+
+The first column contains the SHA-256 hash of your file. Compare all 64 hexadecimal digits with the published `sha256sum`. For this example, the expected hash is:
+
+```text
+2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e
+```
+
+If the hashes differ, do not use the file. Check the version and filename, download the file again, and recalculate the hash.
+
+<div id="3-check-the-release-package-signature"></div>
+
+### 2. Verify the signature on the hash { #check-tron-signature }
+
+Use [TronWeb](https://tronweb.network/docu/docs/intro/)'s `Trx.verifySignature` method to check whether the specified TRON account signed the hash. **It does not read the JAR on your computer.**
+
+For any other release or file, replace the example hash with the SHA-256 hash you calculated in step 1 and use the matching published signature. Running the example unchanged checks only the sample hash and signature.
+
+Once the hashes match, make sure you have Node.js and npm installed. If your project doesn't already use TronWeb, install it from the project directory:
+{ #1-install-tronweb }
+
+```bash
+npm install tronweb
+```
+
+Run the example from the project directory where you installed TronWeb. Pass the following arguments to `Trx.verifySignature` in order:
+
+| Argument | Value |
+| :--- | :--- |
+| 1. File hash | The SHA-256 hash from step 1, without the filename. |
+| 2. Signing account | The official TRON account address shown in the example. Leave it unchanged. |
+| 3. Signature | The published `signature` for the same release and file. |
+
+```bash
+node -e 'const { Trx } = require("tronweb");
+console.log(Trx.verifySignature(
+  "2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e",
+  "TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2",
+  "21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b"
 ))'
 ```
 
-If the signature verification passes, it will output `true`; otherwise, it will output `false`.
+Verification succeeds only if the command prints `true` and the hash you passed to `Trx.verifySignature` matches the local file hash you checked in step 1.
 
+If verification fails, check the output:
 
-### Historical Version Signature Information
+- **`false` or an invalid argument error:** Check that you copied the entire hash, account address, and signature correctly.
+- **`node` not found:** Check that Node.js is installed and available in your shell.
+- **Cannot find module `tronweb`:** Make sure TronWeb is installed in the project and run the command from that project's directory.
+
+**Do not run the JAR until both checks pass.**
+
+### Hashes and signatures for earlier releases { #historical-version-signature-information }
+
+Find your release and select the values for the file you downloaded. Each `sha256sum` is the file's SHA-256 hash, and each `signature` is the signature on that hash.
 
 #### Odyssey-3.7
 
