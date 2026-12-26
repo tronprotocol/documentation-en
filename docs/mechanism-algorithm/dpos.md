@@ -106,7 +106,7 @@ Figure d illustrates a simplified network with a fixed set of **seven SRs (A–G
 
 ### Longest Chain Principle
 
-When a blockchain forks, honest SRs will always choose to continue producing blocks on the currently **longest** fork chain. Receiving an alternative branch of the same height does not by itself trigger a switch.
+When a blockchain forks, nodes follow the **longest** valid branch. A node can switch to a longer branch only if its last common block with the current chain is at or above the latest solidified height. Receiving an alternative branch of the same height does not by itself trigger a switch.
 
 ## Incentive Model
 

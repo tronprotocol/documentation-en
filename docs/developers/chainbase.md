@@ -113,9 +113,9 @@ java-tron maintains a data structure in memory as below,
 
 
 
-java-tron holds all blocks that have not reached consensus recently. When a forked chain occurs, according to the longest chain principle: if the block height of the forked chain is greater than the current main chain block height, the forked chain needs to be switched to the main chain. Part of the blocks on the previous main chain needs to roll back up to their common parent blocks when switching, and then apply new main chain blocks sequentially from the parent block.
+java-tron keeps recent unconfirmed blocks in memory. Under the [longest chain principle](../mechanism-algorithm/dpos.md#longest-chain-principle), the node can switch to a longer branch only if the common ancestor is at or above the latest solidified height.
 
-As shown in the figure, fork A in the dark part was originally the main chain. Because the height of fork B continues to grow and eventually exceeds the height of A, it is necessary to roll back the data in those three blocks with heights 1003, 1002, and 1001 in fork A. Then apply fork blocks 1001', 1002', 1003', and 1004' in B in sequence.
+In the figure, A and B share block 100. If block 100 is the latest solidified block, the node can switch to B when it becomes longer. The node rolls back blocks 103, 102, and 101 on A, then applies blocks 101 through 104 on B in order.
 
 
 
@@ -145,7 +145,7 @@ A node would receive transactions broadcasted from other nodes before receiving 
 ![image](https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/chainbase_5.png)
 
 
-When rolling back, java-tron move the transactions in the pendingTransactionQueue to rePushTransactions, and clear the pendingTransactionQueue, see the figure for a detailed explanation.
+After rolling back pending changes, java-tron verifies the incoming block's signature against the committed witness permissions. Once block processing finishes, it moves pending transactions that have not timed out to `rePushTransactions` and clears the pending queue.
 
 Why does the pendingTransactionQueue need to be emptied after a new block arrives? First of all, it is clear that the pendingTransactionQueue queue is responsible for providing transaction data when generating blocks, that is to say, it stores validated transactions that can be directly packed into blocks. Since the new block will also change the account state, those validated transactions in pendingTransactionQueue may not pass the validation after applying the new block (the simplest example: a transaction in the new block is that accountA spends a part of the token, resulting in a transaction amount of accountA in the queue that is not enough to pay ). After the transaction is moved to rePushTransactions, a background thread will be responsible for re-validating the transaction in the queue. If nothing is wrong, it will be put into the pendingTransactionQueue again to provide data for block production.
 
@@ -168,6 +168,8 @@ SR needs to roll back before producing blocks. The reasons are more complicated.
 However, there is a problem with this scheme: if the SR node has just received and applied a new block, the pendingTransactionQueue will be cleared. At this time, it is the turn of the SR to pack the block, but there is no transaction in pendingTransactionQueue. Therefore, the real implementation is that not only reads transactions from pendingTransactionQueue when generating blocks but also reads transactions from rePushTransactions and puts them into blocks if there are few transactions in pendingTransactionQueue. The above analysis shows that transactions in rePushTransactions may not be possible to pass the validation, so the transactions need to be validated again. Due to this validation logic, the state needs to be rolled back before the block is produced.
 
 ![image](https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/chainbase_7.png)
+
+Both `AccountPermissionUpdateContract` and `WitnessCreateContract` can change account permissions. When an SR encounters either one while packing a block, it skips subsequent transactions from the same owner for that block. The node rechecks signatures for affected accounts before reusing pending transactions.
 
 In the process of producing the block, the transaction will be validated again, so there will be a state change, but this is just block production, and the block needs to be broadcast as well, and those blocks who received the broadcast will actually change the state, so the state changes incurred by block production also need to be rolled back. As shown in the figure above, when the block production is completed, session2" needs to be rolled back.
 

@@ -12,7 +12,7 @@ On GitHub, you can:
 - Request new features
 - Collaborate on maintaining documentation
 
-If you plan to contribute to java-tron development, please follow the process below.
+If you plan to contribute to java-tron development, please follow the process below. For development and testing guidelines, see [AGENTS.md](https://github.com/tronprotocol/java-tron/blob/master/AGENTS.md).
 
 
 

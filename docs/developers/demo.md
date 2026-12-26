@@ -38,22 +38,26 @@ git checkout -b feature/add_node_version_api develop
 
 ## 2. Add the HTTP Endpoint
 
-The FullNode HTTP API is implemented in the `framework` module. HTTP handlers are Spring-managed components that extend `RateLimiterServlet`, and `FullNodeHttpApiService` registers them with Jetty.
+The FullNode HTTP API is implemented in the `framework` module. Wallet endpoints are Spring-managed servlets that extend `RateLimiterServlet` and declare their routes with `@HttpApi`.
 
 ### 2.1 Create `GetNodeVersionServlet.java`
 
-Create `framework/src/main/java/org/tron/core/services/http/GetNodeVersionServlet.java`:
+Create `framework/src/main/java/org/tron/core/services/http/servlets/GetNodeVersionServlet.java`:
 
 ```java
-package org.tron.core.services.http;
+package org.tron.core.services.http.servlets;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
+import org.tron.core.services.http.HttpApi;
+import org.tron.core.services.http.HttpApi.Access;
+import org.tron.core.services.http.HttpApi.Surface;
 import org.tron.json.JSONObject;
 import org.tron.program.Version;
 
 @Component
+@HttpApi(value = "getnodeversion", access = Access.READ, surfaces = {Surface.FULL})
 public class GetNodeVersionServlet extends RateLimiterServlet {
 
   @Override
@@ -63,7 +67,7 @@ public class GetNodeVersionServlet extends RateLimiterServlet {
       result.put("version", Version.getVersion());
       response.getWriter().println(result.toJSONString());
     } catch (Exception e) {
-      Util.processError(e, response);
+      Util.processServerError(e, response);
     }
   }
 
@@ -74,33 +78,15 @@ public class GetNodeVersionServlet extends RateLimiterServlet {
 }
 ```
 
-Extending `RateLimiterServlet` integrates the endpoint with java-tron's HTTP rate limiting, metrics, JSON content type, and request-scoped JSON formatting. `@Component` makes the servlet available for Spring injection. The handler delegates error serialization to `Util.processError`, matching current HTTP API implementations.
+Extending `RateLimiterServlet` integrates the endpoint with java-tron's HTTP rate limiting, metrics, JSON content type, and request-scoped JSON formatting. `@Component` makes the servlet available for Spring injection. The handler uses `Util.processServerError` for server-side failures.
 
 This endpoint accepts both GET and POST for consistency with similar read-only wallet endpoints. A new endpoint should expose only the methods it actually needs.
 
 ### 2.2 Register the Servlet
 
-Open `framework/src/main/java/org/tron/core/services/http/FullNodeHttpApiService.java` and declare a `GetNodeVersionServlet` field annotated with `@Autowired`:
+`HttpApiRegistry` scans `org.tron.core.services.http.servlets` at startup and validates each `@HttpApi` declaration. The `value` is a path suffix without slashes. It must be unique within each HTTP service.
 
-```java
-@Autowired
-private GetNodeVersionServlet getNodeVersionServlet;
-```
-
-Then register it in the existing `addServlet(ServletContextHandler context)` method:
-
-```java
-@Override
-protected void addServlet(ServletContextHandler context) {
-  // Existing registrations...
-  context.addServlet(
-      new ServletHolder(getNodeVersionServlet), "/wallet/getnodeversion");
-}
-```
-
-Do not create a second `ServletContextHandler` or override `start()` for an individual endpoint. `FullNodeHttpApiService` inherits server lifecycle management from `HttpService`; `addServlet(...)` is the extension point for route registration.
-
-If the endpoint is intended for SolidityNode or PBFT services as well, register an appropriate handler in those services explicitly. FullNode registration does not automatically expose the route on the other service ports.
+`Access.READ` marks the endpoint as read-only. With only `Surface.FULL` in `surfaces`, `FullNodeHttpApiService` automatically mounts the servlet at `/wallet/getnodeversion`. Other services require an explicit entry such as `Surface.SOLIDITY`, `Surface.PBFT`, or `Surface.SOLIDITY_NODE`.
 
 ### 2.3 Exercise the Endpoint
 
@@ -122,10 +108,10 @@ If `node.http.fullNodePort` has been changed in the configuration file, use the 
 
 `java-tron` currently uses JUnit 4 for these servlet tests. Place the test in the matching package under `framework/src/test/java`.
 
-Create `framework/src/test/java/org/tron/core/services/http/GetNodeVersionServletTest.java`:
+Create `framework/src/test/java/org/tron/core/services/http/servlets/GetNodeVersionServletTest.java`:
 
 ```java
-package org.tron.core.services.http;
+package org.tron.core.services.http.servlets;
 
 import static org.junit.Assert.assertEquals;
 
@@ -173,11 +159,18 @@ public class GetNodeVersionServletTest {
 
 The test calls `doGet` and `doPost` directly, as other focused servlet tests do. Tests that exercise the inherited rate limiter or the complete Jetty route require Spring-managed dependencies and should use the corresponding integration-test infrastructure instead of constructing the servlet directly.
 
-Run the focused test from the repository root:
+`HttpApiRegistryTest` checks the routes on each HTTP service against a baseline. Record the new route in the existing static initializer in `framework/src/test/java/org/tron/core/services/http/HttpApiRegistryTest.java`.
+
+```java
+INTENTIONAL_ADDED.put(Surface.FULL, Collections.singleton("getnodeversion"));
+```
+
+Run both tests from the repository root:
 
 ```bash
 ./gradlew :framework:test \
-  --tests org.tron.core.services.http.GetNodeVersionServletTest \
+  --tests org.tron.core.services.http.servlets.GetNodeVersionServletTest \
+  --tests org.tron.core.services.http.HttpApiRegistryTest \
   --no-daemon
 ```
 
@@ -213,9 +206,9 @@ Commit the source and test together. Follow the [commit message specification](j
 
 ```bash
 git add \
-  framework/src/main/java/org/tron/core/services/http/GetNodeVersionServlet.java \
-  framework/src/main/java/org/tron/core/services/http/FullNodeHttpApiService.java \
-  framework/src/test/java/org/tron/core/services/http/GetNodeVersionServletTest.java
+  framework/src/main/java/org/tron/core/services/http/servlets/GetNodeVersionServlet.java \
+  framework/src/test/java/org/tron/core/services/http/servlets/GetNodeVersionServletTest.java \
+  framework/src/test/java/org/tron/core/services/http/HttpApiRegistryTest.java
 git commit -m 'feat: add node version HTTP API'
 ```
 

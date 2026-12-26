@@ -278,6 +278,8 @@ Internal contract calls share the top-level execution's deadline.
 
 TVM checks this deadline before executing each instruction, including instructions executed by internally called contracts. When `ALLOW_ENERGY_ADJUSTMENT` is enabled, TVM performs an additional check after the top-level execution ends.
 
+With `ALLOW_TVM_RESOURCE_OPTIMIZATION` enabled, TVM also checks the deadline after executing internally called contract code or the initialization code for `CREATE` or `CREATE2`.
+
 Precompiled contract calls share the same execution deadline. Some precompiles, such as BN128 pairing, perform additional deadline checks during their internal computation.
 
-Exceeding the deadline raises an out-of-time exception. For transactions, this produces an `OUT_OF_TIME` result, consumes the remaining Energy allocated to the execution, and rejects internal transactions. See [Energy consumption](../mechanism-algorithm/resource.md#energy-consumption) for the resource implications of a timeout.
+Exceeding the deadline raises an out-of-time exception. For transactions, this consumes the remaining Energy allocated to the execution and rejects internal transactions. The result is normally `OUT_OF_TIME`. If the final check detects a timeout after a top-level `REVERT`, the result is `REVERT` when `ALLOW_TVM_RESOURCE_OPTIMIZATION` is disabled and `OUT_OF_TIME` when it is enabled. See [Energy consumption](../mechanism-algorithm/resource.md#energy-consumption) for the resource implications of a timeout.

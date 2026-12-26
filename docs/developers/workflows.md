@@ -8,6 +8,7 @@ This page summarizes the GitHub Actions checks that contributors need to underst
 | --- | --- | --- | --- |
 | PR Check (`pr-check.yml`) | `develop`, `release_**` | Runs | Push to `master` or `release_**` |
 | PR Build (`pr-build.yml`) | `master`, `develop`, `release_**` | Skipped | Manual dispatch |
+| Docker Check (`docker-check.yml`) | `master`, `develop`, `release_**` | Skipped | Push to `master` or `release_**`; manual dispatch |
 | Single-node integration (smoke) (`integration-test-single-node.yml`) | `develop`, `release_**` | Skipped | Push to `master` or `release_**`; manual dispatch |
 | CodeQL (`codeql.yml`) | `develop` | Skipped | Push to `develop`, `master`, or `release_**`; weekly schedule |
 | Math usage (`math-check.yml`) | `develop`, `release_**` | Runs | Push to `master` or `release_**`; manual dispatch |
@@ -15,6 +16,8 @@ This page summarizes the GitHub Actions checks that contributors need to underst
 | Cancel PR workflows (`pr-cancel.yml`) | Any branch | Runs when an unmerged PR is closed | None |
 
 PR Build, the single-node integration (smoke) workflow, and CodeQL are skipped when a pull request changes only documentation or certain repository-metadata files. If the same pull request includes any other file, the applicable workflows run normally. PR Check, Math usage, reviewer assignment, and cancellation do not have this path exclusion.
+
+For pull requests and pushes, Docker Check runs only when `docker/docker.sh`, `docker/Dockerfile`, `docker/arm64/Dockerfile`, or `.github/workflows/docker-check.yml` changes. It performs static checks on the deployment script and both Dockerfiles.
 
 ## PR Validation and Code Checks
 
@@ -39,6 +42,8 @@ When triggered by a pull request, PR Build executes the full Gradle build across
 | Ubuntu 24.04 | ARM64 | 17 | Regular framework tests use RocksDB |
 | Rocky Linux 8 container | x86-64 | 8 | Focused RocksDB engine tests |
 | Debian 11 container | x86-64 | 8 | Focused RocksDB tests and coverage reports |
+
+If a build job fails, look for its `tron-test-logs-*` artifact in the workflow run. GitHub retains the available test logs, CI logs, and XML test results for seven days.
 
 The coverage gates require:
 
@@ -65,7 +70,7 @@ PR validation and reviewer assignment use separate scope lists. PR validation re
 | Recognized only by PR validation | 8 | `block`, `proposal`, `log`, `version`, `freezeV2`, `DynamicEnergy`, `stable-coin`, `reward` |
 | Mapped only by reviewer assignment | 2 | `backup`, `ci` |
 
-An unknown PR scope only produces a validation warning. Reviewer assignment uses a separate scope mapping.
+An unknown PR scope only produces a validation warning. For PR titles without an explicit scope, reviewer assignment uses the default reviewers unless the type is `ci`, in which case it uses the `ci` reviewers.
 
 ## Cancellation on Close
 
