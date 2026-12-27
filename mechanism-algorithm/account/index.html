@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3720,7 +3744,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -4058,7 +4082,7 @@
 <p>The transaction also consumes Bandwidth, but daily free Bandwidth cannot be used. If the initiating account has insufficient staked or delegated Bandwidth, the fixed <code>getCreateAccountFee</code> (currently 0.1 TRX on mainnet) is burned instead of the usual per-byte Bandwidth fee. Both fee parameters can be changed by committee proposal.</p>
 <p>Smart contract execution can also create ordinary accounts, for example through a positive-value TRX or TRC-10 transfer to an unactivated address, or through <code>SELFDESTRUCT</code> with a beneficiary address that does not yet exist. <code>SELFDESTRUCT</code> can create the beneficiary account even when the contract has a zero balance. These account creation paths incur an additional base cost of 25,000 Energy; the two fixed fees described above do not apply.</p>
 <h2 id="key-pair-generation-algorithm">Key Pair Generation Algorithm<a class="headerlink" href="#key-pair-generation-algorithm" title="Permanent link">&para;</a></h2>
-<p>TRON's signature algorithm is ECDSA, and the selected curve is SECP256K1. Its private key is a random number, and the public key is a point on the elliptic curve. The generation process is as follows: first, generate a random number <code>d</code> as the private key, then calculate <code>P = d × G</code> as the public key, where <code>G</code> is the base point of the elliptic curve, and the base point is public.</p>
+<p>TRON's signature algorithm is ECDSA, and the selected curve is SECP256K1. Its private key is a random number, and the public key is a point on the elliptic curve. The generation process is as follows: first, generate a random number <code>d</code> as the private key, then calculate <code>P = d × G</code> as the public key, where <code>G</code> is the base point of the elliptic curve, and the base point is public. The private key <code>d</code> must satisfy <code>1 ≤ d &lt; n</code>, where <code>n</code> is the order of the base point <code>G</code>.</p>
 <p>The private key is a 32-byte large number, and the public key consists of two 32-byte large numbers, which are the abscissa and ordinate of the above-mentioned <code>P</code> point respectively.</p>
 <h2 id="tron-address-generation">TRON Address Generation<a class="headerlink" href="#tron-address-generation" title="Permanent link">&para;</a></h2>
 <p>The following procedure derives an ordinary account address from a public key. Smart contract addresses follow separate derivation rules.</p>
@@ -4101,7 +4125,7 @@ c. Take the first 4 bytes of <code>h2</code> as the checksum <code>check</code>.
 </ul>
 </li>
 <li>
-<p>Concatenate the values of <code>r</code>, <code>s</code>, and <code>recoveryId</code> (or <code>r</code>, <code>s</code>, and <code>v</code>) to obtain the complete signature. The concatenation order shall be <code>r || s || recoveryId</code> (or <code>r || s || v</code>). At present, both the transaction signing in the official client <code>wallet-cli</code> and the block signing in <code>java-tron</code> (during block production by SRs) adopt the <code>recoveryId</code> scheme, i.e., <code>signature = r || s || recoveryId</code>.</p>
+<p>Concatenate the values of <code>r</code>, <code>s</code>, and <code>recoveryId</code> (or <code>r</code>, <code>s</code>, and <code>v</code>) to obtain the standard 65-byte signature. The concatenation order shall be <code>r || s || recoveryId</code> (or <code>r || s || v</code>). At present, both the transaction signing in the official client <code>wallet-cli</code> and the block signing in <code>java-tron</code> (during block production by SRs) adopt the <code>recoveryId</code> scheme, i.e., <code>signature = r || s || recoveryId</code>.</p>
 </li>
 </ol>
 <h3 id="java-code-sample">Java Code Sample<a class="headerlink" href="#java-code-sample" title="Permanent link">&para;</a></h3>
@@ -4159,7 +4183,7 @@ c. Take the first 4 bytes of <code>h2</code> as the checksum <code>check</code>.
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 20, 2026 06:44:15 UTC">November 20, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 24, 2026 09:42:34 UTC">December 24, 2026</span>
   </span>
 
     

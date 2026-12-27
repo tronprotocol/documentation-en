@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3672,7 +3696,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -4162,8 +4186,9 @@ takes effect.</p>
 <p>For constant calls, a positive <code>vm.constantCallTimeoutMs</code> overrides the base limit; <code>0</code> uses the base limit. See <a href="../../using_javatron/configuration/#tvm-and-constant-call-configuration">TVM and constant-call configuration</a> for details.</p>
 <p>Internal contract calls share the top-level execution's deadline.</p>
 <p>TVM checks this deadline before executing each instruction, including instructions executed by internally called contracts. When <code>ALLOW_ENERGY_ADJUSTMENT</code> is enabled, TVM performs an additional check after the top-level execution ends.</p>
+<p>With <code>ALLOW_TVM_RESOURCE_OPTIMIZATION</code> enabled, TVM also checks the deadline after executing internally called contract code or the initialization code for <code>CREATE</code> or <code>CREATE2</code>.</p>
 <p>Precompiled contract calls share the same execution deadline. Some precompiles, such as BN128 pairing, perform additional deadline checks during their internal computation.</p>
-<p>Exceeding the deadline raises an out-of-time exception. For transactions, this produces an <code>OUT_OF_TIME</code> result, consumes the remaining Energy allocated to the execution, and rejects internal transactions. See <a href="../../mechanism-algorithm/resource/#energy-consumption">Energy consumption</a> for the resource implications of a timeout.</p>
+<p>Exceeding the deadline raises an out-of-time exception. For transactions, this consumes the remaining Energy allocated to the execution and rejects internal transactions. The result is normally <code>OUT_OF_TIME</code>. If the final check detects a timeout after a top-level <code>REVERT</code>, the result is <code>REVERT</code> when <code>ALLOW_TVM_RESOURCE_OPTIMIZATION</code> is disabled and <code>OUT_OF_TIME</code> when it is enabled. See <a href="../../mechanism-algorithm/resource/#energy-consumption">Energy consumption</a> for the resource implications of a timeout.</p>
 
 
 
@@ -4184,7 +4209,7 @@ takes effect.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 2, 2026 04:25:37 UTC">December 2, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 24, 2026 09:42:34 UTC">December 24, 2026</span>
   </span>
 
     

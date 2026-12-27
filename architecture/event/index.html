@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -539,6 +541,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3678,7 +3702,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -4129,6 +4153,7 @@ bin/kafka-server-start.sh<span class="w"> </span>config/server.properties<span c
 <li><code>blockNumber</code>: The block height containing the transaction.</li>
 <li><code>energyUsageTotal</code>: The total amount of Energy consumed by the transaction.</li>
 <li><code>energyFee</code>: The amount of TRX burned to pay for Energy, in sun.</li>
+<li><code>energyUnitPrice</code>: The price per unit of Energy at the block timestamp, in sun. Populated only when <code>ethCompatible = true</code> and transaction results are available for every transaction in the block. Defaults to <code>0</code>.</li>
 <li><code>removed</code>: <code>true</code> if this transaction event is being rolled back because of a chain reorganization; otherwise <code>false</code>.</li>
 </ul>
 <p>For a complete list of fields, see the <a href="https://github.com/tronprotocol/java-tron/blob/develop/common/src/main/java/org/tron/common/logsfilter/trigger/TransactionLogTrigger.java">TransactionLogTrigger</a> source code.</p>
@@ -4187,6 +4212,12 @@ bin/kafka-server-start.sh<span class="w"> </span>config/server.properties<span c
 <li><code>solidityevent</code>: The solidified-block counterpart of <code>contractevent</code>.</li>
 <li><code>soliditylog</code>: The solidified-block counterpart of <code>contractlog</code>, with the same decoding and redundancy rules.</li>
 </ul>
+<p>With <code>contractParse</code> enabled, the decoder skips ABIs or individual event definitions that exceed these limits.</p>
+<ul>
+<li><strong>Per ABI</strong>: 1,024 entries, including at most 512 non-anonymous events.</li>
+<li><strong>Per event definition</strong>: 64 inputs and 256 UTF-16 code units per event name, input name, or input type.</li>
+</ul>
+<p>Subscribe to <code>contractlog</code> or <code>soliditylog</code> to receive raw logs when no definition matches.</p>
 <p>Key Fields in Contract Events</p>
 <ul>
 <li><code>transactionId</code>: The hash of the transaction that generated the event.</li>
@@ -4532,7 +4563,7 @@ db.solidity.find<span class="o">()</span>
 <li><code>native.useNativeQueue</code>: <code>true</code> to use the built-in message queue, <code>false</code> to use event plugins.</li>
 <li><code>enable</code>: The global event subscription switch. It must be <code>true</code> for the built-in queue to publish events, unless the legacy <code>--es</code> command-line flag is also specified.</li>
 <li><code>native.bindport</code>: The port that the ZeroMQ publisher binds to. In this example, it is <code>5555</code>, so the subscriber should connect to the publisher address <code>"tcp://127.0.0.1:5555"</code>.</li>
-<li><code>native.sendqueuelength</code>: The length of the send queue. This is the maximum number of messages the TCP buffer can hold if the subscriber is slow to receive them. Messages published beyond this limit will be discarded.</li>
+<li><code>native.sendqueuelength</code>: The maximum number of messages ZeroMQ can queue for each subscriber. A slow subscriber may miss messages when its queue is full. For values of <code>0</code> or less, the node uses the default of 1,000 messages.</li>
 <li><code>topics</code>: The subscribed <a href="#event-types">Event Types</a>, such as block types, transaction types, etc.</li>
 </ul>
 <p>Historical event replay is also available with ZeroMQ when using event service framework V2.0. Set <code>event.subscribe.version = 1</code> and <code>event.subscribe.startSyncBlockNum</code> to a positive starting block height for historical replay. Historical replay processes blocks with heights below the node's latest solidified block height. The node must have the historical data required to generate the subscribed events. Events are regenerated from blockchain data stored locally on the node and published through ZeroMQ.</p>
@@ -4594,7 +4625,7 @@ received a message related to: blockTrigger, containing message: {&quot;timeStam
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 26, 2026 10:27:19 UTC">October 26, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 03:55:21 UTC">December 17, 2026</span>
   </span>
 
     

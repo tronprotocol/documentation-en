@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -556,6 +558,15 @@
 </li>
       
         <li class="md-nav__item ">
+  <a href="#json-rpc-history" class="md-nav__link" >
+    <span class="md-ellipsis">
+      JSON-RPC history
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item ">
   <a href="#lite-fullnode-deployment" class="md-nav__link" >
     <span class="md-ellipsis">
       Lite FullNode Deployment
@@ -616,6 +627,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3621,7 +3654,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -3780,6 +3813,15 @@
 </li>
       
         <li class="md-nav__item ">
+  <a href="#json-rpc-history" class="md-nav__link" >
+    <span class="md-ellipsis">
+      JSON-RPC history
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item ">
   <a href="#lite-fullnode-deployment" class="md-nav__link" >
     <span class="md-ellipsis">
       Lite FullNode Deployment
@@ -3839,9 +3881,12 @@
 <li><strong>Starts from a State Data Snapshot</strong>: A Lite FullNode does not sync from the genesis block. Instead, it loads a snapshot containing the latest network state, the genesis block, and the most recent 65,536 blocks. This block count is a fixed constant in the source code and cannot be changed via configuration. The value 65,536 (= 2^16) matches TRON's transaction reference-block window: every transaction's <code>ref_block_hash</code> must point to a block within the most recent 65,536 blocks, otherwise the transaction will fail the Tapos verification. A Lite FullNode therefore must retain at least this many recent blocks to validate incoming transactions.</li>
 <li><strong>Faster Initial Synchronization and Lower Initial Disk Usage</strong>: Starting from a snapshot saves time compared with synchronizing from the genesis block. The snapshot also requires less disk space than a FullNode database containing the complete blockchain history.</li>
 <li><strong>Provides a Subset of FullNode APIs</strong>: By default, a Lite FullNode disables a predefined set of APIs, even when the requested data is available locally. For the list of APIs disabled by default, please refer to <a href="https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/java/org/tron/core/services/filter/LiteFnQueryHttpFilter.java">HTTP</a> and <a href="https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/java/org/tron/core/services/filter/LiteFnQueryGrpcInterceptor.java">gRPC</a>.</li>
-<li><strong>Extendable Functionality</strong>: These APIs can be enabled by setting <code>node.openHistoryQueryWhenLiteFN = true</code> in the configuration file. Because a Lite FullNode stores data identically to a standard FullNode after startup, enabling this option re-opens all filtered APIs. However, historical data prior to the snapshot's start height remains unavailable, except for the genesis block.</li>
+<li><strong>Extendable Functionality</strong>: To enable the filtered HTTP and gRPC history queries, set <code>node.openHistoryQueryWhenLiteFN = true</code>. This setting cannot restore blocks or receipts that the snapshot omitted. The genesis block is retained separately.</li>
 </ul>
 <p>Therefore, if developers only need to use a node for block synchronization, transaction processing and broadcasting, a Lite FullNode is a better choice.</p>
+<h2 id="json-rpc-history">JSON-RPC history<a class="headerlink" href="#json-rpc-history" title="Permanent link">&para;</a></h2>
+<p>JSON-RPC checks the node's history independently of <code>node.openHistoryQueryWhenLiteFN</code>. Error <code>4444</code> (<code>Pruned history unavailable</code>) means the node cannot provide the history needed for the query.</p>
+<p>Lite FullNode snapshots created with <a href="../toolkit/#lite-fullnode-data-pruning">Toolkit's <code>db lite</code> command</a> exclude the transaction receipt databases. At startup, checkpoint recovery may restore receipts for some recent blocks. The <a href="../../architecture/database/"><code>storage.transHistory.switch</code></a> setting controls whether the node saves receipts for newly processed transactions. It defaults to <code>"on"</code>. Enabling it does not restore receipts omitted from the snapshot.</p>
 <h2 id="lite-fullnode-deployment">Lite FullNode Deployment<a class="headerlink" href="#lite-fullnode-deployment" title="Permanent link">&para;</a></h2>
 <p>The deployment steps, configuration files, and startup commands for a Lite FullNode are identical to those of a standard FullNode. Please refer to the <a href="../installing_javatron/">Deployment Guide</a> to deploy a Lite FullNode. The only difference is the database. You have two ways to obtain the required Lite FullNode database:</p>
 <ul>
@@ -3872,7 +3917,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 28, 2026 09:33:46 UTC">October 28, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 03:55:21 UTC">December 17, 2026</span>
   </span>
 
     

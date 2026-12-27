@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3771,7 +3795,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -4195,8 +4219,8 @@
 <p>This is the last rollback situation, and the blockchain will inevitably fork, especially the blockchain system based on DPoS with a faster block production speed that is more prone to fork.</p>
 <p>java-tron maintains a data structure in memory as below,</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/chainbase_3.png" /></p>
-<p>java-tron holds all blocks that have not reached consensus recently. When a forked chain occurs, according to the longest chain principle: if the block height of the forked chain is greater than the current main chain block height, the forked chain needs to be switched to the main chain. Part of the blocks on the previous main chain needs to roll back up to their common parent blocks when switching, and then apply new main chain blocks sequentially from the parent block.</p>
-<p>As shown in the figure, fork A in the dark part was originally the main chain. Because the height of fork B continues to grow and eventually exceeds the height of A, it is necessary to roll back the data in those three blocks with heights 1003, 1002, and 1001 in fork A. Then apply fork blocks 1001', 1002', 1003', and 1004' in B in sequence.</p>
+<p>java-tron keeps recent unconfirmed blocks in memory. Under the <a href="../../mechanism-algorithm/dpos/#longest-chain-principle">longest chain principle</a>, the node can switch to a longer branch only if the common ancestor is at or above the latest solidified height.</p>
+<p>In the figure, A and B share block 100. If block 100 is the latest solidified block, the node can switch to B when it becomes longer. The node rolls back blocks 103, 102, and 101 on A, then applies blocks 101 through 104 on B in order.</p>
 <h2 id="state-rollback-implementation">State Rollback Implementation<a class="headerlink" href="#state-rollback-implementation" title="Permanent link">&para;</a></h2>
 <p>This chapter explains receiving and validating transactions, block production, validating and saving blocks from the perspective of code, to further analyze the chainbase module of java-tron. If there is no further declaration, the default description is dedicated to all the Fullnode (including SR).</p>
 <h3 id="receiving-transactions">Receiving Transactions<a class="headerlink" href="#receiving-transactions" title="Permanent link">&para;</a></h3>
@@ -4210,7 +4234,7 @@
 <h3 id="rollback-when-receiving-blocks">Rollback when Receiving Blocks<a class="headerlink" href="#rollback-when-receiving-blocks" title="Permanent link">&para;</a></h3>
 <p>A node would receive transactions broadcasted from other nodes before receiving a new block, the transactions need to be validated to determine whether they can be executed correctly. Validation means that the state needs to be changed, and a successful validation does not mean that the transaction will be finally executed, and it will be considered successful after packing into a block and the block become solidified. This step can be considered to filter out those obviously wrong transactions in advance. This is just validation. When a new block arrives, the state changed by transaction validations should be rolled back. The state produced by applying new blocks will not be rolled back during this pending-transaction cleanup step; however, before a block is solidified, its applied state may still be rolled back when a fork switch occurs.</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/chainbase_5.png" /></p>
-<p>When rolling back, java-tron move the transactions in the pendingTransactionQueue to rePushTransactions, and clear the pendingTransactionQueue, see the figure for a detailed explanation.</p>
+<p>After rolling back pending changes, java-tron verifies the incoming block's signature against the committed witness permissions. Once block processing finishes, it moves pending transactions that have not timed out to <code>rePushTransactions</code> and clears the pending queue.</p>
 <p>Why does the pendingTransactionQueue need to be emptied after a new block arrives? First of all, it is clear that the pendingTransactionQueue queue is responsible for providing transaction data when generating blocks, that is to say, it stores validated transactions that can be directly packed into blocks. Since the new block will also change the account state, those validated transactions in pendingTransactionQueue may not pass the validation after applying the new block (the simplest example: a transaction in the new block is that accountA spends a part of the token, resulting in a transaction amount of accountA in the queue that is not enough to pay ). After the transaction is moved to rePushTransactions, a background thread will be responsible for re-validating the transaction in the queue. If nothing is wrong, it will be put into the pendingTransactionQueue again to provide data for block production.</p>
 <p>There is a session object in java-tron. A session represents the change in the state of a block. The session object is mainly used for rollback. For example,rolling back the state to the state of the previous block needs to be operated throughout the session, as shown in the following figure,</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/chainbase_6.png" /></p>
@@ -4223,6 +4247,7 @@
 </ul>
 <p>However, there is a problem with this scheme: if the SR node has just received and applied a new block, the pendingTransactionQueue will be cleared. At this time, it is the turn of the SR to pack the block, but there is no transaction in pendingTransactionQueue. Therefore, the real implementation is that not only reads transactions from pendingTransactionQueue when generating blocks but also reads transactions from rePushTransactions and puts them into blocks if there are few transactions in pendingTransactionQueue. The above analysis shows that transactions in rePushTransactions may not be possible to pass the validation, so the transactions need to be validated again. Due to this validation logic, the state needs to be rolled back before the block is produced.</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/chainbase_7.png" /></p>
+<p>Both <code>AccountPermissionUpdateContract</code> and <code>WitnessCreateContract</code> can change account permissions. When an SR encounters either one while packing a block, it skips subsequent transactions from the same owner for that block. The node rechecks signatures for affected accounts before reusing pending transactions.</p>
 <p>In the process of producing the block, the transaction will be validated again, so there will be a state change, but this is just block production, and the block needs to be broadcast as well, and those blocks who received the broadcast will actually change the state, so the state changes incurred by block production also need to be rolled back. As shown in the figure above, when the block production is completed, session2" needs to be rolled back.</p>
 <h2 id="block-solidity">Block Solidity<a class="headerlink" href="#block-solidity" title="Permanent link">&para;</a></h2>
 <p>java-tron adopts the DPoS consensus mechanism. The DPoS of java-tron is to vote for 27 nodes as block producers (also known as SR), SR has the right and obligation to produce blocks, and blocks approved by more than 2/3 of SR are considered to reach a consensus. These blocks, which are no longer rolled back are called solidified blocks. The state of non-solidified blocks is first written into rollbackable in-memory snapshot layers (sessions); only solidified snapshot layers are flushed and merged into the persistent storage.</p>
@@ -4274,7 +4299,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="June 25, 2026 03:00:40 UTC">June 25, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 24, 2026 09:42:34 UTC">December 24, 2026</span>
   </span>
 
     

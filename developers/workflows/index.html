@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3657,7 +3681,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -3927,6 +3951,12 @@
 <td>Manual dispatch</td>
 </tr>
 <tr>
+<td>Docker Check (<code>docker-check.yml</code>)</td>
+<td><code>master</code>, <code>develop</code>, <code>release_**</code></td>
+<td>Skipped</td>
+<td>Push to <code>master</code> or <code>release_**</code>; manual dispatch</td>
+</tr>
+<tr>
 <td>Single-node integration (smoke) (<code>integration-test-single-node.yml</code>)</td>
 <td><code>develop</code>, <code>release_**</code></td>
 <td>Skipped</td>
@@ -3959,6 +3989,7 @@
 </tbody>
 </table>
 <p>PR Build, the single-node integration (smoke) workflow, and CodeQL are skipped when a pull request changes only documentation or certain repository-metadata files. If the same pull request includes any other file, the applicable workflows run normally. PR Check, Math usage, reviewer assignment, and cancellation do not have this path exclusion.</p>
+<p>For pull requests and pushes, Docker Check runs only when <code>docker/docker.sh</code>, <code>docker/Dockerfile</code>, <code>docker/arm64/Dockerfile</code>, or <code>.github/workflows/docker-check.yml</code> changes. It performs static checks on the deployment script and both Dockerfiles.</p>
 <h2 id="pr-validation-and-code-checks">PR Validation and Code Checks<a class="headerlink" href="#pr-validation-and-code-checks" title="Permanent link">&para;</a></h2>
 <p>For pull requests targeting <code>develop</code> or <code>release_**</code>, PR Check enforces these title and description rules:</p>
 <ul>
@@ -4008,6 +4039,7 @@
 </tr>
 </tbody>
 </table>
+<p>If a build job fails, look for its <code>tron-test-logs-*</code> artifact in the workflow run. GitHub retains the available test logs, CI logs, and XML test results for seven days.</p>
 <p>The coverage gates require:</p>
 <ul>
 <li>More than 60% coverage for changed Java source lines. The gate is skipped when there are no changed Java source lines.</li>
@@ -4046,7 +4078,7 @@
 </tr>
 </tbody>
 </table>
-<p>An unknown PR scope only produces a validation warning. Reviewer assignment uses a separate scope mapping.</p>
+<p>An unknown PR scope only produces a validation warning. For PR titles without an explicit scope, reviewer assignment uses the default reviewers unless the type is <code>ci</code>, in which case it uses the <code>ci</code> reviewers.</p>
 <h2 id="cancellation-on-close">Cancellation on Close<a class="headerlink" href="#cancellation-on-close" title="Permanent link">&para;</a></h2>
 <p>When a pull request is closed without being merged, java-tron attempts to cancel queued or running instances of:</p>
 <ul>
@@ -4078,7 +4110,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="September 17, 2026 09:36:14 UTC">September 17, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 24, 2026 09:42:34 UTC">December 24, 2026</span>
   </span>
 
     

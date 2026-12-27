@@ -22,7 +22,7 @@
     
     
       
-        <title>Verify release integrity - java-tron</title>
+        <title>Verify release signatures - java-tron</title>
       
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#java-tron-release-package-signature-verification" class="md-skip">
+        <a href="#verify-java-tron-release-signatures" class="md-skip">
           Skip to content
         </a>
       
@@ -110,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Verify release integrity
+              Verify release signatures
             
           </span>
         </div>
@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3553,7 +3577,7 @@
           
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -3565,7 +3589,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -3590,35 +3614,62 @@
         <li class="md-nav__item has-children">
   <a href="#gpg-signature-verification-process" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
-      GPG Signature Verification Process
+      Verify a release with GPG
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="GPG Signature Verification Process" hidden>
+    <nav class="md-nav" aria-label="Verify a release with GPG" hidden>
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#1-install-gpg" class="md-nav__link" >
+  <a href="#keys-by-version" class="md-nav__link" >
     <span class="md-ellipsis">
-      1. Install GPG
+      1. Choose the signature file and public key
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#2-import-the-public-key" class="md-nav__link" >
+  <a href="#import-key" class="md-nav__link" >
     <span class="md-ellipsis">
-      2. Import the Public Key
+      2. Install GPG and import the public keys
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#3-verify-the-signature" class="md-nav__link" >
+  <a href="#confirm-the-new-key" class="md-nav__link" >
     <span class="md-ellipsis">
-      3. Verify the Signature
+      3. Verify the key transition statement
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#verify-file" class="md-nav__link" >
+    <span class="md-ellipsis">
+      4. Verify the signature on the JAR
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#check-result" class="md-nav__link" >
+    <span class="md-ellipsis">
+      5. Check the verification results
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#gpg-messages" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Common GPG messages
     </span>
   </a>
   
@@ -3632,35 +3683,26 @@
         <li class="md-nav__item has-children">
   <a href="#tron-address-signature-verification-process" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
-      TRON Address Signature Verification Process
+      Verify a release with a TRON account signature
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="TRON Address Signature Verification Process" hidden>
+    <nav class="md-nav" aria-label="Verify a release with a TRON account signature" hidden>
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#1-install-tronweb" class="md-nav__link" >
+  <a href="#check-sha256" class="md-nav__link" >
     <span class="md-ellipsis">
-      1. Install TronWeb
+      1. Check the SHA-256 hash of the file
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#2-verify-the-release-packages-integrity" class="md-nav__link" >
+  <a href="#check-tron-signature" class="md-nav__link" >
     <span class="md-ellipsis">
-      2. Verify the Release Package's Integrity
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item ">
-  <a href="#3-check-the-release-package-signature" class="md-nav__link" >
-    <span class="md-ellipsis">
-      3. Check the Release Package Signature
+      2. Verify the signature on the hash
     </span>
   </a>
   
@@ -3669,7 +3711,7 @@
           <li class="md-nav__item ">
   <a href="#historical-version-signature-information" class="md-nav__link" >
     <span class="md-ellipsis">
-      Historical Version Signature Information
+      Hashes and signatures for earlier releases
     </span>
   </a>
   
@@ -3821,35 +3863,62 @@
         <li class="md-nav__item has-children">
   <a href="#gpg-signature-verification-process" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
-      GPG Signature Verification Process
+      Verify a release with GPG
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="GPG Signature Verification Process" hidden>
+    <nav class="md-nav" aria-label="Verify a release with GPG" hidden>
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#1-install-gpg" class="md-nav__link" >
+  <a href="#keys-by-version" class="md-nav__link" >
     <span class="md-ellipsis">
-      1. Install GPG
+      1. Choose the signature file and public key
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#2-import-the-public-key" class="md-nav__link" >
+  <a href="#import-key" class="md-nav__link" >
     <span class="md-ellipsis">
-      2. Import the Public Key
+      2. Install GPG and import the public keys
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#3-verify-the-signature" class="md-nav__link" >
+  <a href="#confirm-the-new-key" class="md-nav__link" >
     <span class="md-ellipsis">
-      3. Verify the Signature
+      3. Verify the key transition statement
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#verify-file" class="md-nav__link" >
+    <span class="md-ellipsis">
+      4. Verify the signature on the JAR
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#check-result" class="md-nav__link" >
+    <span class="md-ellipsis">
+      5. Check the verification results
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#gpg-messages" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Common GPG messages
     </span>
   </a>
   
@@ -3863,35 +3932,26 @@
         <li class="md-nav__item has-children">
   <a href="#tron-address-signature-verification-process" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
-      TRON Address Signature Verification Process
+      Verify a release with a TRON account signature
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="TRON Address Signature Verification Process" hidden>
+    <nav class="md-nav" aria-label="Verify a release with a TRON account signature" hidden>
       <ul class="md-nav__list">
         
           <li class="md-nav__item ">
-  <a href="#1-install-tronweb" class="md-nav__link" >
+  <a href="#check-sha256" class="md-nav__link" >
     <span class="md-ellipsis">
-      1. Install TronWeb
+      1. Check the SHA-256 hash of the file
     </span>
   </a>
   
 </li>
         
           <li class="md-nav__item ">
-  <a href="#2-verify-the-release-packages-integrity" class="md-nav__link" >
+  <a href="#check-tron-signature" class="md-nav__link" >
     <span class="md-ellipsis">
-      2. Verify the Release Package's Integrity
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item ">
-  <a href="#3-check-the-release-package-signature" class="md-nav__link" >
-    <span class="md-ellipsis">
-      3. Check the Release Package Signature
+      2. Verify the signature on the hash
     </span>
   </a>
   
@@ -3900,7 +3960,7 @@
           <li class="md-nav__item ">
   <a href="#historical-version-signature-information" class="md-nav__link" >
     <span class="md-ellipsis">
-      Historical Version Signature Information
+      Hashes and signatures for earlier releases
     </span>
   </a>
   
@@ -3943,96 +4003,243 @@
   
 
 
-<h1 id="java-tron-release-package-signature-verification">java-tron Release Package Signature Verification<a class="headerlink" href="#java-tron-release-package-signature-verification" title="Permanent link">&para;</a></h1>
-<p>This document provides developers with instructions on how to verify the signature of the TRON java-tron executable file to ensure its <strong>authenticity</strong> and <strong>integrity</strong>. The signature verification process requires three key pieces of information: the executable file to be verified, its digital signature, and the public key corresponding to the private key used for signing. The verification principle is to use the content of the executable file and its signature to derive the signing public key and compare it with the public key officially released on the <a href="https://github.com/tronprotocol/java-tron">java-tron</a> GitHub repository. If they match, it confirms that the java-tron executable you obtained is consistent with the one published on GitHub and has not been tampered with.</p>
-<p>TRON's signing method for java-tron release packages has been adjusted:</p>
+<div id="java-tron-release-package-signature-verification"></div>
+
+<h1 id="verify-java-tron-release-signatures">Verify java-tron release signatures<a class="headerlink" href="#verify-java-tron-release-signatures" title="Permanent link">&para;</a></h1>
+<p>Before you run java-tron for the first time or upgrade a node, verify the signature on the JAR you downloaded. This confirms that the file came from the java-tron project and hasn't changed since it was signed.</p>
+<p>For GreatVoyage-v4.7.0.1 and later, <a href="#gpg-signature-verification-process">verify the signature with GPG</a>. For earlier releases, <a href="#tron-address-signature-verification-process">verify the signature against the project's TRON account</a>.</p>
+<h2 id="gpg-signature-verification-process">Verify a release with GPG<a class="headerlink" href="#gpg-signature-verification-process" title="Permanent link">&para;</a></h2>
+<p>You need the JAR, its signature file, and the public key for that signature. GPG checks that the signature matches the JAR. To confirm who signed it, you also need to check the key fingerprint.</p>
+<h3 id="keys-by-version">1. Choose the signature file and public key<a class="headerlink" href="#keys-by-version" title="Permanent link">&para;</a></h3>
+<p>Find your version on the <a href="https://github.com/tronprotocol/java-tron/releases">java-tron releases page</a> and expand <strong>Assets</strong>.</p>
+<p>GreatVoyage-v4.8.3 marked the transition to a new release signing key. The same signature filename can correspond to different keys in different releases. Use both the version and the filename to choose the public key for <code>FullNode.jar</code>:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">java-tron version</th>
+<th style="text-align: left;">Signature file</th>
+<th style="text-align: left;">Public key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">GreatVoyage-v4.7.0.1 through GreatVoyage-v4.8.3</td>
+<td style="text-align: left;"><code>FullNode.jar.sig</code></td>
+<td style="text-align: left;"><a href="#release-keys">Old key</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">GreatVoyage-v4.8.3 only</td>
+<td style="text-align: left;"><code>FullNode.jar.new.sig</code></td>
+<td style="text-align: left;"><a href="#release-keys">New key</a></td>
+</tr>
+<tr>
+<td style="text-align: left;">After GreatVoyage-v4.8.3</td>
+<td style="text-align: left;"><code>FullNode.jar.sig</code></td>
+<td style="text-align: left;"><a href="#release-keys">New key</a></td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://github.com/tronprotocol/java-tron/releases/tag/GreatVoyage-v4.8.3">GreatVoyage-v4.8.3</a> includes two signatures for the same <code>FullNode.jar</code>:</p>
 <ul>
-<li><strong>For new versions released on or after January 3, 2023</strong>: <strong>GPG</strong> is used for signing and verification.</li>
-<li><strong>For versions released before January 3, 2023</strong>: A <strong>specific TRON account's public and private keys</strong> were used for signing and verification.</li>
+<li><code>FullNode.jar.sig</code> contains the signature made with the old key.</li>
+<li><code>FullNode.jar.new.sig</code> contains the signature made with the new key.</li>
 </ul>
-<p>This document will detail both of these signature verification processes.</p>
-<h2 id="gpg-signature-verification-process">GPG Signature Verification Process<a class="headerlink" href="#gpg-signature-verification-process" title="Permanent link">&para;</a></h2>
-<p>For java-tron versions released after January 3, 2023, you must use GPG for signature verification. The java-tron executable and its corresponding signature file are published together on the <a href="https://github.com/tronprotocol/java-tron/releases">GitHub Releases page</a>. Please follow the steps below to perform GPG signature verification.</p>
-<h3 id="1-install-gpg">1. Install GPG<a class="headerlink" href="#1-install-gpg" title="Permanent link">&para;</a></h3>
-<p>If you have already installed GPG, you can skip this step. Otherwise, install it using the command for your operating system:</p>
-<div class="highlight"><pre><span></span><code>brew<span class="w"> </span>install<span class="w"> </span>gpg
-</code></pre></div>
+<p><strong>You only need to verify one of the two signatures.</strong> Download the JAR and the signature file you chose from the same release. Save both files in the same directory.</p>
+<p>The examples below use the new public key to verify <code>FullNode.jar</code> against <code>FullNode.jar.new.sig</code> from GreatVoyage-v4.8.3.</p>
+<h3 id="import-key">2. Install GPG and import the public keys<a class="headerlink" href="#import-key" title="Permanent link">&para;</a></h3>
+<h4 id="1-install-gpg">Install GPG<a class="headerlink" href="#1-install-gpg" title="Permanent link">&para;</a></h4>
+<p>Use a supported version of GnuPG. If you don't already have GPG, run the command for your operating system:</p>
 <ul>
-<li><strong>Debian, Ubuntu, or other Linux distributions</strong>:</li>
+<li><strong>macOS (Homebrew):</strong> <code>brew install gnupg</code></li>
+<li><strong>Debian or Ubuntu:</strong> <code>sudo apt install gnupg</code></li>
 </ul>
-<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>gpg
+<h4 id="2-import-the-public-key">Import the public keys<a class="headerlink" href="#2-import-the-public-key" title="Permanent link">&para;</a></h4>
+<p>Import the public key that matches the signature file you chose in <a href="#keys-by-version">step 1</a>. You don't need to reimport a key that's already in your keyring. If you haven't updated it in a while, we recommend refreshing it before verification to check for revocations or changes to its expiration date.</p>
+<p><strong>If this is your first time using the new key, you need both public keys.</strong> Use the old key to <a href="#confirm-the-new-key">verify the key transition statement</a> and the new key to verify the JAR.</p>
+<p><strong>New public key</strong></p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--keyserver<span class="w"> </span>hkps://keyserver.ubuntu.com<span class="w"> </span>--recv-keys<span class="w"> </span>EF0DEC5E337108873D7F6CD8F250625566821CF5
 </code></pre></div>
-<h3 id="2-import-the-public-key">2. Import the Public Key<a class="headerlink" href="#2-import-the-public-key" title="Permanent link">&para;</a></h3>
-<p>If you have previously imported the public key, you can skip this step, as it only needs to be imported once.</p>
-<p>First, get the <strong>public key hash</strong> and <strong>UID</strong> of the java-tron release package GPG signature from the <a href="https://github.com/tronprotocol/java-tron?tab=readme-ov-file#integrity-check">java-tron GitHub repository</a>. For example:</p>
-<div class="highlight"><pre><span></span><code>pub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
-uid: build@tron.network
+<p><strong>Old public key</strong></p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--keyserver<span class="w"> </span>hkps://keyserver.ubuntu.com<span class="w"> </span>--recv-keys<span class="w"> </span>07B23298AEA4E006BD9A42DE785FB96D2C7C3CA5
 </code></pre></div>
-<p>Then, import the public key from the GPG public key server to your local machine using the public key hash:</p>
-<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--recv-keys<span class="w"> </span><span class="s2">&quot;1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B&quot;</span>
-</code></pre></div>
-<p>If the public key import is successful, you will see output similar to this:</p>
-<div class="highlight"><pre><span></span><code>gpg:<span class="w"> </span>key<span class="w"> </span>785FB96D2C7C3CA5:<span class="w"> </span><span class="s2">&quot;build_tron &lt;build@tron.network&gt;&quot;</span><span class="w"> </span>public<span class="w"> </span>key<span class="w"> </span>imported
-gpg:<span class="w"> </span>Total<span class="w"> </span>number<span class="w"> </span>processed:<span class="w"> </span><span class="m">1</span>
-gpg:<span class="w">               </span>imported:<span class="w"> </span><span class="m">1</span>
-</code></pre></div>
-<h3 id="3-verify-the-signature">3. Verify the Signature<a class="headerlink" href="#3-verify-the-signature" title="Permanent link">&para;</a></h3>
-<p>Assuming the executable you want to verify is <code>FullNode.jar</code> and its corresponding signature file is <code>FullNode.jar.sig</code>, run the following command to verify the signature:</p>
-<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--verify<span class="w"> </span>FullNode.jar.sig<span class="w"> </span>FullNode.jar
-</code></pre></div>
-<p>If the signature verification passes, you will see the following text:</p>
-<div class="highlight"><pre><span></span><code>gpg:<span class="w"> </span>Signature<span class="w"> </span>made<span class="w"> </span>Wed<span class="w"> </span>Jan<span class="w">  </span><span class="m">6</span><span class="w"> </span><span class="m">12</span>:21:51<span class="w"> </span><span class="m">2023</span><span class="w"> </span>CST
-gpg:<span class="w">                </span>using<span class="w"> </span>RSA<span class="w"> </span>key<span class="w"> </span>1254F859D2B1BD9F66E7107D<span class="w"> </span>F859BCB44A28290B
-gpg:<span class="w"> </span>Good<span class="w"> </span>signature<span class="w"> </span>from<span class="w"> </span><span class="s2">&quot;build_tron &lt;build@tron.network&gt;&quot;</span><span class="w"> </span><span class="o">[</span>unknown<span class="o">]</span>
-gpg:<span class="w"> </span>WARNING:<span class="w"> </span>This<span class="w"> </span>key<span class="w"> </span>is<span class="w"> </span>not<span class="w"> </span>certified<span class="w"> </span>with<span class="w"> </span>a<span class="w"> </span>trusted<span class="w"> </span>signature!
-gpg:<span class="w">          </span>There<span class="w"> </span>is<span class="w"> </span>no<span class="w"> </span>indication<span class="w"> </span>that<span class="w"> </span>the<span class="w"> </span>signature<span class="w"> </span>belongs<span class="w"> </span>to<span class="w"> </span>the<span class="w"> </span>owner.
-Primary<span class="w"> </span>key<span class="w"> </span>fingerprint:<span class="w"> </span>07B2<span class="w"> </span><span class="m">3298</span><span class="w"> </span>AEA4<span class="w"> </span>E006<span class="w"> </span>BD9A<span class="w">  </span>42DE<span class="w"> </span>785F<span class="w"> </span>B96D<span class="w"> </span>2C7C<span class="w"> </span>3CA5
-Subkey<span class="w"> </span>fingerprint:<span class="w"> </span><span class="m">1254</span><span class="w"> </span>F859<span class="w"> </span>D2B1<span class="w"> </span>BD9F<span class="w"> </span>66E7<span class="w">  </span>107D<span class="w"> </span>F859<span class="w"> </span>BCB4<span class="w"> </span>4A28<span class="w"> </span>290B
-</code></pre></div>
-<p>If the verification fails, it will display text like <code>Bad signature from "build_tron &lt;build@tron.network&gt;"</code>.</p>
-<h2 id="tron-address-signature-verification-process">TRON Address Signature Verification Process<a class="headerlink" href="#tron-address-signature-verification-process" title="Permanent link">&para;</a></h2>
-<p>For java-tron versions released before January 3, 2023, the release packages were signed by the TRON account <code>TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2</code>. The signing process is as follows:</p>
-<ol>
-<li>First, the SHA256 hash of the executable file is calculated.</li>
-<li>Then, the SHA256 hash is signed with the private key of the TRON account.</li>
-</ol>
-<p>The SHA256 hash and signature result for the release packages can be found in the <a href="#historical-version-signature-information">Historical Version Signature Information</a> section of this document or on the <a href="https://github.com/tronprotocol/java-tron/releases">GitHub Releases page</a>.</p>
-<p>Here, we will use the popular TRON JavaScript library, <a href="https://tronweb.network/docu/docs/intro/">TronWeb</a>, to demonstrate the signature verification process. TronWeb provides the <code>Trx.verifySignature</code> interface to verify signatures. A successful verification will return <code>true</code>; otherwise, it returns <code>false</code>. Please follow the process below to verify.</p>
-<h3 id="1-install-tronweb">1. Install TronWeb<a class="headerlink" href="#1-install-tronweb" title="Permanent link">&para;</a></h3>
-<p>If you have already installed TronWeb, you can skip this step. Otherwise, install it using the following command:</p>
-<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>-g<span class="w"> </span>tronweb
-</code></pre></div>
-<h3 id="2-verify-the-release-packages-integrity">2. Verify the Release Package's Integrity<a class="headerlink" href="#2-verify-the-release-packages-integrity" title="Permanent link">&para;</a></h3>
-<p>To ensure the integrity of the release package, you need to check if its SHA256 hash matches the hash provided in the release information.</p>
-<p>For the <code>Odyssey-3.7</code> version, for example:</p>
+<p>If the keyserver returns <code>No data</code>, retry the import command for that key.</p>
+<h4 id="check-the-key-fingerprints">Check the key fingerprints<a class="headerlink" href="#check-the-key-fingerprints" title="Permanent link">&para;</a></h4>
+<p>Each primary key and subkey has its own fingerprint:</p>
 <ul>
-<li>The release package file name is: <code>FullNode.jar</code></li>
-<li>The release package's SHA256 is: <code>2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e</code></li>
-<li>The signature is: <code>21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b</code></li>
+<li>The <strong>primary key</strong> (<code>pub</code>) certifies the subkeys. Use its full fingerprint to identify the release key.</li>
+<li>The <strong>signing subkey</strong> (<code>sub</code>, marked <code>[S]</code>) signs release files. GPG may show both fingerprints when you verify a signature.</li>
 </ul>
-<p>On your system, execute the following command to calculate the SHA256 hash of <code>FullNode.jar</code>:</p>
-<ul>
-<li><strong>macOS</strong>:</li>
-</ul>
-<div class="highlight"><pre><span></span><code>shasum<span class="w"> </span>-a<span class="w"> </span><span class="m">256</span><span class="w"> </span>FullNode.jar
+<p>Both release keys have the same user ID, <code>build_tron &lt;build@tron.network&gt;</code>. Don't rely on the user ID or a short key ID to identify a key.</p>
+<p>Run <code>gpg --fingerprint</code> to view the fingerprints of your local keys. The full primary key fingerprint appears directly below <code>pub</code>. Some versions of GPG also display the subkey fingerprint below each <code>sub</code> entry. <strong>Before you use the new key for the first time, check both primary key fingerprints.</strong></p>
+<p>To check the new key, run:</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--fingerprint<span class="w"> </span>EF0DEC5E337108873D7F6CD8F250625566821CF5
 </code></pre></div>
-<ul>
-<li><strong>Debian, Ubuntu, and other Debian-derived systems</strong>:</li>
-</ul>
-<div class="highlight"><pre><span></span><code>sha256sum<span class="w"> </span>FullNode.jar
+<p>To check the old key, run:</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--fingerprint<span class="w"> </span>07B23298AEA4E006BD9A42DE785FB96D2C7C3CA5
 </code></pre></div>
-<p>Compare the hash value from the command's output with the hash provided in the release information.</p>
-<h3 id="3-check-the-release-package-signature">3. Check the Release Package Signature<a class="headerlink" href="#3-check-the-release-package-signature" title="Permanent link">&para;</a></h3>
-<p>Use the <code>tronweb</code>'s <code>Trx.verifySignature</code> interface to verify the release package's signature. Execute the following JavaScript code in your command line:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Trx.verifySignature(SHA256, ADDRESS, SIGNATURE));</span>
-node<span class="w"> </span>-e<span class="w"> </span><span class="s1">&#39;console.log(require(&quot;tronweb&quot;).Trx.verifySignature(</span>
-<span class="s1">    &quot;2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e&quot;,</span>
-<span class="s1">    &quot;TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2&quot;,</span>
-<span class="s1">    &quot;21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b&quot;</span>
+<p>Compare the full fingerprint below <code>pub</code> in the output with the corresponding <a href="#release-keys">published primary key fingerprint</a>. Ignore spaces, but check every digit.</p>
+<p>If GPG can't find the key, import it again. If the fingerprints don't match, stop.</p>
+<h4 id="release-keys">Official java-tron release key fingerprints<a class="headerlink" href="#release-keys" title="Permanent link">&para;</a></h4>
+<div class="highlight"><pre><span></span><code>New key
+pub: EF0D EC5E 3371 0887 3D7F 6CD8 F250 6255 6682 1CF5
+sub: A00C 68FF 75A2 E766 F17F 4E89 5537 B049 7A79 1BAA
+
+Old key
+pub: 07B2 3298 AEA4 E006 BD9A 42DE 785F B96D 2C7C 3CA5
+sub: 1254 F859 D2B1 BD9F 66E7 107D F859 BCB4 4A28 290B
+</code></pre></div>
+<h3 id="confirm-the-new-key">3. Verify the key transition statement<a class="headerlink" href="#confirm-the-new-key" title="Permanent link">&para;</a></h3>
+<p>Before you use the new key for the first time, verify the key transition statement. The java-tron project signed it with the old key to confirm the fingerprint of the new primary key.</p>
+<p><a href="#verify-file">Skip to step 4</a> if you're verifying the JAR with the old key, or if you've already verified the statement and matched the new key's fingerprint.</p>
+<p>Open the <a href="https://github.com/tronprotocol/java-tron/blob/GreatVoyage-v4.8.3/docs/gpg-transition.asc">key transition statement on GitHub</a> and click <strong>Download raw file</strong> to save <code>gpg-transition.asc</code>. In the directory where you saved it, run:</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--output<span class="w"> </span>-<span class="w"> </span>--verify<span class="w"> </span>gpg-transition.asc
+</code></pre></div>
+<p>The <code>--verify</code> option checks the signature. The <code>--output -</code> option prints the signed text to your terminal. The examples below show GPG output in English. The wording may vary with your GPG version and language settings.</p>
+<p><strong>If GPG reports that the primary key or signing subkey used to sign the statement has been revoked, stop.</strong> Check the <a href="https://github.com/tronprotocol/java-tron/releases">java-tron release notes</a> and official security advisories before proceeding.</p>
+<p>Check both the signature and the signed text:</p>
+<p><strong>First, verify the signature on the statement.</strong> Look for <code>Good signature</code> and check that the full fingerprint after <code>using RSA key</code> matches the <a href="#release-keys">old signing subkey fingerprint</a>:</p>
+<div class="highlight"><pre><span></span><code>gpg:                using RSA key 1254F859D2B1BD9F66E7107DF859BCB44A28290B
+gpg: Good signature from &quot;build_tron &lt;build@tron.network&gt;&quot; [unknown]
+</code></pre></div>
+<p>If GPG shows only a key ID after <code>using RSA key</code>, run this command to get the full signing subkey fingerprint:</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--status-fd<span class="w"> </span><span class="m">1</span><span class="w"> </span>--verify<span class="w"> </span>gpg-transition.asc
+</code></pre></div>
+<p>If the output includes <code>[GNUPG:] REVKEYSIG</code>, stop even if you also see <code>VALIDSIG</code>. Otherwise, find the line that starts with <code>[GNUPG:] VALIDSIG</code>. Compare the first fingerprint after <code>VALIDSIG</code> with the <code>sub</code> value under <strong>Old key</strong> in step 2. Check the entire fingerprint, not just the key ID or the last few digits.</p>
+<p><strong>Next, check the new key's fingerprint against the signed statement.</strong> In the text printed by the first command, find <code>They will transition to the following new GPG key:</code>. Compare the <code>primary key</code> value in that section with the new primary key fingerprint you checked in step 2. Ignore spaces.</p>
+<div class="highlight"><pre><span></span><code>primary key: EF0DEC5E337108873D7F6CD8F250625566821CF5
+</code></pre></div>
+<p>Use the new key to verify the JAR only if both checks pass. If GPG warns that a key has expired or isn't trusted, see <a href="#gpg-messages">Common GPG messages</a>.</p>
+<div id="3-verify-the-signature"></div>
+
+<h3 id="verify-file">4. Verify the signature on the JAR<a class="headerlink" href="#verify-file" title="Permanent link">&para;</a></h3>
+<p>In the directory containing the JAR and its signature file, run <code>gpg --verify</code> with the signature file first and the JAR second:</p>
+<div class="highlight"><pre><span></span><code>gpg --verify &lt;signature-file&gt; &lt;release-file&gt;
+</code></pre></div>
+<p>Replace <code>&lt;signature-file&gt;</code> and <code>&lt;release-file&gt;</code> with the filenames, without the angle brackets. GPG uses the signature to find the corresponding public key in your local keyring. You don't need to specify the key.</p>
+<p>For <code>FullNode.jar.new.sig</code> in GreatVoyage-v4.8.3, run:</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--verify<span class="w"> </span>FullNode.jar.new.sig<span class="w"> </span>FullNode.jar
+</code></pre></div>
+<h3 id="check-result">5. Check the verification results<a class="headerlink" href="#check-result" title="Permanent link">&para;</a></h3>
+<p>For the GreatVoyage-v4.8.3 example, look for these lines in the GPG output:</p>
+<div class="highlight"><pre><span></span><code>gpg:                using RSA key A00C68FF75A2E766F17F4E895537B0497A791BAA
+gpg: Good signature from &quot;build_tron &lt;build@tron.network&gt;&quot; [unknown]
+Primary key fingerprint: EF0D EC5E 3371 0887 3D7F  6CD8 F250 6255 6682 1CF5
+</code></pre></div>
+<p>Verification succeeds only if all three checks pass:</p>
+<ul>
+<li><strong>The signature is valid.</strong> GPG reports <code>Good signature</code>, which means the signature matches the JAR.</li>
+<li><strong>The primary key fingerprint matches.</strong> The fingerprint in the output matches the <a href="#release-keys">published fingerprint</a> for the key you selected in <a href="#keys-by-version">step 1</a>.</li>
+<li><strong>No revocation warning appears.</strong> GPG does not indicate that either the primary key or the signing subkey has been revoked.</li>
+</ul>
+<p>This example uses the new key. Compare the entire <code>Primary key fingerprint</code> with the <code>pub</code> value under <strong>New key</strong> in step 2, ignoring spaces.</p>
+<p>If the output doesn't include <code>Primary key fingerprint</code>, <a href="#missing-primary-fingerprint">look up the primary key fingerprint</a> before you continue.</p>
+<p><strong>Do not run the JAR if any check fails or you can't confirm the primary key fingerprint.</strong> See <a href="#gpg-messages">Common GPG messages</a> for troubleshooting steps.</p>
+<h4 id="missing-primary-fingerprint">If GPG doesn't show the primary key fingerprint<a class="headerlink" href="#missing-primary-fingerprint" title="Permanent link">&para;</a></h4>
+<p>Use the signing subkey fingerprint after <code>using RSA key</code> to look up the primary key. In this example, the signing subkey fingerprint is <code>A00C68FF75A2E766F17F4E895537B0497A791BAA</code>:</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--fingerprint<span class="w"> </span>A00C68FF75A2E766F17F4E895537B0497A791BAA
+</code></pre></div>
+<p>For a different release or signature file, use the signing subkey fingerprint from your own GPG output. If GPG shows only a key ID, you can pass that ID to <code>gpg --fingerprint</code> instead.</p>
+<p><strong>Use the key ID only to look up the key.</strong> Compare the full fingerprint below <code>pub</code> with the corresponding <a href="#release-keys">published primary key fingerprint</a> in step 2. If the lookup returns more than one key or you can't tell which key signed the JAR, do not run it.</p>
+<h3 id="gpg-messages">Common GPG messages<a class="headerlink" href="#gpg-messages" title="Permanent link">&para;</a></h3>
+<p>The table lists common messages in English. The exact wording depends on your GPG version and language settings.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">GPG message</th>
+<th style="text-align: left;">What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>no valid OpenPGP data found</code></td>
+<td style="text-align: left;">GPG couldn't read the OpenPGP data. Make sure you downloaded the complete signature file or transition statement, not the GitHub page that displays it.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Can't check signature: No public key</code></td>
+<td style="text-align: left;">GPG couldn't find the public key. <a href="#import-key">Import the correct key</a> and try again. The transition statement requires the old key.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>BAD signature</code></td>
+<td style="text-align: left;">The signature doesn't match the file. Check that both files come from the same release and that the filenames correspond. Download both files again and retry verification.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>WARNING: This key has been revoked ...</code>, <code>WARNING: This subkey has been revoked ...</code>, or <code>REVKEYSIG</code></td>
+<td style="text-align: left;">The primary key or signing subkey has been revoked. Stop even if GPG reports <code>Good signature</code>. If you're verifying the transition statement, don't rely on it to authenticate the new key. If you're verifying the JAR, don't run it. Check the <a href="https://github.com/tronprotocol/java-tron/releases">java-tron release notes</a> and official security advisories for next steps.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>WARNING: This key is not certified with a trusted signature!</code></td>
+<td style="text-align: left;">GPG can't establish the key owner's identity through its web of trust. You can disregard this warning only if the signature is valid, the full primary key fingerprint matches, and GPG reports no revocation.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>Note: This key has expired!</code></td>
+<td style="text-align: left;">The old signing subkey expires on January 3, 2027. Expiration alone doesn't invalidate signatures made while the subkey was valid. You still need to verify the signature, check the primary key fingerprint, and make sure GPG reports no revocation.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tron-address-signature-verification-process">Verify a release with a TRON account signature<a class="headerlink" href="#tron-address-signature-verification-process" title="Permanent link">&para;</a></h2>
+<p>Before GreatVoyage-v4.7.0.1, the java-tron project signed SHA-256 hashes of release files with the TRON account <code>TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2</code>.</p>
+<p>First, check that the SHA-256 hash of your local file matches the published hash. Then verify that the signature on that hash came from the account above. <strong>Both checks are required.</strong></p>
+<p>The example below uses <code>FullNode.jar</code> from <code>Odyssey-3.7</code>. Find the entry for your version and file in <a href="#historical-version-signature-information">Hashes and signatures for earlier releases</a> or on the <a href="https://github.com/tronprotocol/java-tron/releases">java-tron releases page</a>. For <code>FullNode.jar</code>, use <code>FullNode sha256sum</code> and <code>FullNode signature</code> from the same release, not the values for <code>SolidityNode</code>.</p>
+<div id="2-verify-the-release-packages-integrity"></div>
+
+<h3 id="check-sha256">1. Check the SHA-256 hash of the file<a class="headerlink" href="#check-sha256" title="Permanent link">&para;</a></h3>
+<p>In the directory where you saved the JAR, run the command for your operating system. If you downloaded a different file, replace <code>FullNode.jar</code> with its filename.</p>
+<ul>
+<li><strong>macOS:</strong> <code>shasum -a 256 FullNode.jar</code></li>
+<li><strong>Linux:</strong> <code>sha256sum FullNode.jar</code></li>
+</ul>
+<p>The first column contains the SHA-256 hash of your file. Compare all 64 hexadecimal digits with the published <code>sha256sum</code>. For this example, the expected hash is:</p>
+<div class="highlight"><pre><span></span><code>2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e
+</code></pre></div>
+<p>If the hashes differ, do not use the file. Check the version and filename, download the file again, and recalculate the hash.</p>
+<div id="3-check-the-release-package-signature"></div>
+
+<h3 id="check-tron-signature">2. Verify the signature on the hash<a class="headerlink" href="#check-tron-signature" title="Permanent link">&para;</a></h3>
+<p>Use <a href="https://tronweb.network/docu/docs/intro/">TronWeb</a>'s <code>Trx.verifySignature</code> method to check whether the specified TRON account signed the hash. <strong>It does not read the JAR on your computer.</strong></p>
+<p>For any other release or file, replace the example hash with the SHA-256 hash you calculated in step 1 and use the matching published signature. Running the example unchanged checks only the sample hash and signature.</p>
+<p id="1-install-tronweb">Once the hashes match, make sure you have Node.js and npm installed. If your project doesn't already use TronWeb, install it from the project directory:</p>
+<div class="highlight"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>tronweb
+</code></pre></div>
+<p>Run the example from the project directory where you installed TronWeb. Pass the following arguments to <code>Trx.verifySignature</code> in order:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Argument</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1. File hash</td>
+<td style="text-align: left;">The SHA-256 hash from step 1, without the filename.</td>
+</tr>
+<tr>
+<td style="text-align: left;">2. Signing account</td>
+<td style="text-align: left;">The official TRON account address shown in the example. Leave it unchanged.</td>
+</tr>
+<tr>
+<td style="text-align: left;">3. Signature</td>
+<td style="text-align: left;">The published <code>signature</code> for the same release and file.</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>node<span class="w"> </span>-e<span class="w"> </span><span class="s1">&#39;const { Trx } = require(&quot;tronweb&quot;);</span>
+<span class="s1">console.log(Trx.verifySignature(</span>
+<span class="s1">  &quot;2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e&quot;,</span>
+<span class="s1">  &quot;TKeAcHxgErbVXrG3N3TZiSV6AT566BHTj2&quot;,</span>
+<span class="s1">  &quot;21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b&quot;</span>
 <span class="s1">))&#39;</span>
 </code></pre></div>
-<p>If the signature verification passes, it will output <code>true</code>; otherwise, it will output <code>false</code>.</p>
-<h3 id="historical-version-signature-information">Historical Version Signature Information<a class="headerlink" href="#historical-version-signature-information" title="Permanent link">&para;</a></h3>
+<p>Verification succeeds only if the command prints <code>true</code> and the hash you passed to <code>Trx.verifySignature</code> matches the local file hash you checked in step 1.</p>
+<p>If verification fails, check the output:</p>
+<ul>
+<li><strong><code>false</code> or an invalid argument error:</strong> Check that you copied the entire hash, account address, and signature correctly.</li>
+<li><strong><code>node</code> not found:</strong> Check that Node.js is installed and available in your shell.</li>
+<li><strong>Cannot find module <code>tronweb</code>:</strong> Make sure TronWeb is installed in the project and run the command from that project's directory.</li>
+</ul>
+<p><strong>Do not run the JAR until both checks pass.</strong></p>
+<h3 id="historical-version-signature-information">Hashes and signatures for earlier releases<a class="headerlink" href="#historical-version-signature-information" title="Permanent link">&para;</a></h3>
+<p>Find your release and select the values for the file you downloaded. Each <code>sha256sum</code> is the file's SHA-256 hash, and each <code>signature</code> is the signature on that hash.</p>
 <h4 id="odyssey-37">Odyssey-3.7<a class="headerlink" href="#odyssey-37" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code>FullNode sha256sum: 2fca93b09da4ac62641e03838e77fce99b4711ddb0c09aa91656c80fc9556d2e
 FullNode signature: 21435e32131feb6d00ba8048df04e112e02569ec851064d8ecad2d4dd5da44b7628ddce16823dadfff6fd683fc58cee74964970621a845ee459e2c96a750de551b
@@ -4233,7 +4440,7 @@ SolidityNode signature:
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="June 13, 2026 02:58:55 UTC">June 13, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 26, 2026 08:27:43 UTC">December 26, 2026</span>
   </span>
 
     
