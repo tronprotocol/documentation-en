@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3693,7 +3717,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -3998,50 +4022,59 @@
 <li><a href="#block-synchronization">Block Synchronization</a></li>
 <li><a href="#block-and-transaction-broadcast">Block and Transaction Broadcast</a></li>
 </ul>
-<p>The underlying implementations of <strong>Node Discovery</strong> and <strong>Node Connection</strong> have been extracted from the java-tron repository into a standalone external dependency, <a href="https://github.com/tronprotocol/libp2p"><code>io.github.tronprotocol:libp2p</code></a>. This library is responsible for low-level node discovery (based on the Kademlia algorithm) and connection transport, and it adds capabilities such as DNS-based node discovery. The TRON protocol layer above it — including the P2P_HELLO handshake, P2P_PING/P2P_PONG keep-alive, peer business-state management, message dispatch, synchronization, and broadcast — is still implemented in java-tron's <code>core/net</code>, which integrates with libp2p through <code>TronNetService</code>. For the low-level discovery and connection implementation details, please refer to the libp2p repository; they are no longer covered in this document.</p>
-<p><strong>Block Synchronization</strong> and <strong>Block and Transaction Broadcast</strong> are still implemented in java-tron's <code>core/net</code>, and are introduced separately below.</p>
+<p>The <a href="https://github.com/tronprotocol/java-tron/tree/master/p2p">p2p</a> module in java-tron handles Kademlia and DNS-based node discovery, TCP connections, the transport handshake, and keep-alive. The framework's <code>core/net</code> package integrates with this module through <code>TronNetService</code> and handles the application handshake, peer state, message dispatch, block synchronization, and broadcast.</p>
 <h2 id="peer-connection-management">Peer Connection Management<a class="headerlink" href="#peer-connection-management" title="Permanent link">&para;</a></h2>
+<p>Peers complete two handshakes before exchanging blocks and transactions.</p>
+<ol>
+<li><strong>Transport handshake.</strong> The P2P module validates the network ID and the peer's endpoint.</li>
+<li><strong>Application handshake.</strong> Peers exchange <code>P2P_HELLO</code> messages to check the protocol version, genesis block, and chain state. If the message includes a <code>from</code> endpoint, its node ID must match the transport handshake. A periodic check disconnects peers that have not completed this step within 10 seconds of opening the channel.</li>
+</ol>
+<p>Fast-forward nodes check that the active witness's <code>P2P_HELLO</code> signature is 65–68 bytes long before verifying it. They also check the signed timestamp to prevent replay attacks.</p>
+<p>Inbound connections awaiting the transport handshake have <a href="../../using_javatron/connecting_to_tron/#number-of-node-connections">separate limits</a>.</p>
 <p>When random peer disconnection is enabled and the node has reached its maximum number of connections, java-tron periodically frees a connection slot so that it can discover potentially better peers. Trusted peers are never selected. In the primary selection path, peers that are synchronizing in either direction are also excluded. If at least three eligible broadcast peers remain, java-tron sorts them by <code>blockRcvTime</code>—the time at which each peer last supplied a successfully processed block—and keeps the older half as candidates. It then makes a weighted random selection based on <code>lastInteractiveTime</code>, so peers that have been inactive for longer are more likely to be disconnected. This prevents a full connection table from being occupied indefinitely by peers that contribute little recent block data.</p>
 <p>For received block inventory, <code>lastInteractiveTime</code> is updated only when a peer announces a block above the local head. Stale block inventory therefore cannot make a peer appear recently active.</p>
 <h2 id="block-synchronization">Block Synchronization<a class="headerlink" href="#block-synchronization" title="Permanent link">&para;</a></h2>
-<p>After completing the handshake with the peer node, if the peer node's blockchain is longer than the local blockchain, the block synchronization process <code>syncService.startSync</code> will be triggered according to the longest chain principle. The message interaction during the synchronization process is as follows:</p>
+<p>After completing the application handshake with the peer node, if the peer node's blockchain is longer than the local blockchain, the block synchronization process <code>syncService.startSync</code> will be triggered according to the longest chain principle. The message interaction during the synchronization process is as follows:</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/network_syncflow.png" /></p>
-<p>Node A sends an <code>SYNC_BLOCK_CHAIN</code> message to peer node B to announce the blockchain summary information of the local chain. After the peer node B receives it, it calculates the list of missing blocks of node A, and sends the lost block ID list to node A through the <code>BLOCK_CHAIN_INVENTORY</code> message, carrying a maximum of 2000 block ids at a time.</p>
-<p>After node A receives the <code>BLOCK_CHAIN_INVENTORY</code> message, it gets the missing block id, and sends a <code>FETCH_INV_DATA</code> message to node B asynchronously to request the missing block, up to 100 blocks at a time. If there are still blocks that need to be synchronized (that is, the remain_num in the <code>BLOCK_CHAIN_INVENTORY</code> message is greater than 0), a new round of block synchronization process will be triggered.</p>
-<p>After node B receives the <code>FETCH_INV_DATA</code> message from node A, it sends the block to node A through the <code>BLOCK</code> message. After node A receives the <code>BLOCK</code> message, it asynchronously processes the block.</p>
+<p>Node A sends its chain summary to node B in a <code>SYNC_BLOCK_CHAIN</code> message. Node B replies with a <code>BLOCK_CHAIN_INVENTORY</code> message containing the last block ID in the summary that matches its main chain, followed by up to 2,000 consecutive block IDs. The <code>remain_num</code> field counts the blocks beyond this list.</p>
+<p>Node A queues the missing IDs and requests up to 100 blocks per peer in each <code>FETCH_INV_DATA</code> message. Node B returns each block in a <code>BLOCK</code> message. Node A processes the blocks asynchronously and resumes fetching as it frees queue capacity.</p>
+<p>If <code>remain_num</code> is positive, node A can request the next inventory before it finishes fetching the current batch. Synchronization with node B completes when node A receives a valid inventory containing only one block ID that it already knows.</p>
 <h3 id="synchronization-limits-and-resource-control">Synchronization Limits and Resource Control<a class="headerlink" href="#synchronization-limits-and-resource-control" title="Permanent link">&para;</a></h3>
-<p>An inbound <code>SYNC_BLOCK_CHAIN</code> message must contain at least one block ID and may contain no more than 30 block IDs. A message outside these bounds is treated as an invalid protocol message. The separate <code>BLOCK_CHAIN_INVENTORY</code> response can still carry up to 2000 missing block IDs, as described above.</p>
+<p>A <code>SYNC_BLOCK_CHAIN</code> request must contain 1 to 30 block IDs. A periodic check disconnects peers that take more than 10 seconds to return a chain inventory or a requested synchronization block.</p>
+<p>A <code>BLOCK_CHAIN_INVENTORY</code> reply must start with an ID from the outstanding request's summary, list consecutive heights, and have a nonnegative <code>remain_num</code>.</p>
+<p>When <code>remain_num</code> is zero, the last block must reach at least the height announced in <code>P2P_HELLO</code>.</p>
 <p>To reduce retained heap usage during catch-up, java-tron stores pending synchronization blocks in its queues as a block ID plus serialized bytes instead of retaining a parsed <code>BlockCapsule</code>. The bytes are parsed again when the queued block is ready to be processed.</p>
 <p><code>node.maxPendingBlockSize</code> provides a global budget for new forward-progress synchronization requests. The available budget accounts for blocks requested across active peers, blocks just received, and blocks waiting to be processed. Retry requests for heights at or below the highest previously requested height may bypass this budget to avoid a synchronization deadlock, so the setting is not a strict upper bound on all in-flight blocks. Its default value is <code>500</code>; values outside the supported range of <code>50</code> to <code>2000</code> are clamped to the nearest bound.</p>
 <h3 id="blockchain-summary-and-list-of-missing-blocks">Blockchain Summary and List of Missing Blocks<a class="headerlink" href="#blockchain-summary-and-list-of-missing-blocks" title="Permanent link">&para;</a></h3>
 <p>Below will take several different block synchronization scenarios as examples to illustrate the generation of the blockchain summary and the lost block ID list. </p>
 <ul>
-<li>Blockchain summary: an ordered list of block IDs, including the highest solidified block, the highest non-solidified block, and the blocks corresponding to the dichotomy.</li>
-<li>List of missing blocks: The neighbor node compares its own chain with the received blockchain summary, determines the missing blocks list of peers, and returns a set of consecutive block IDs and the number of remaining blocks.</li>
+<li>Blockchain summary: An ordered list of block IDs generated by repeatedly halving the remaining distance to the end of the synchronization range.</li>
+<li>List of missing blocks: The peer returns the last block ID in the summary that matches its main chain, followed by consecutive block IDs and the number of remaining blocks.</li>
 </ul>
 <h4 id="normal-synchronization-scene">Normal Synchronization Scene<a class="headerlink" href="#normal-synchronization-scene" title="Permanent link">&para;</a></h4>
-<p>The height of the local header block is 1018, and the height of the solidified block is 1000. The two nodes have just established a connection, so the height of the common block is 0. The local blockchain summary of node A obtained by the dichotomy is 1000, 1010, 1015, 1017, and 1018.</p>
-<p>After node B receives the blockchain summary of node A, combined with the local chain, it can produce the list of blocks that node A lacks: 1018, 1019, 1020, and 1021. Then, node A requests to synchronize blocks 1019, 1020, and 1021 according to the list of missing blocks.</p>
+<p>Node A's head is at height 1018 and its latest solidified block is at height 1000. It sends a summary containing block IDs at heights 1000, 1010, 1015, 1017, and 1018.</p>
+<p>Node B returns 1018, 1019, 1020, and 1021. Node A already has block 1018, so it requests blocks 1019, 1020, and 1021.</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/network_sync1.png" /></p>
 <h4 id="chain-switching-scene">Chain-Switching Scene<a class="headerlink" href="#chain-switching-scene" title="Permanent link">&para;</a></h4>
-<p>The head block height of the local main chain is 1018, and the height of the solidified block is 1000. The two nodes have just established a connection, so the height of the common block is 0. The local blockchain summary of node A obtained by the dichotomy is 1000, 1010, 1015, 1017, and 1018.</p>
-<p>After node B receives the chain summary of node A, it finds that the local main chain is not the same as the main chain of node A, compares the chain summary of node A and finds that the common block height is 1015, then it computes the list of blocks that node A lacks are 1015, 1016', 1017', 1018', and 1019'. Then, node A requests to synchronize blocks 1018' and 1019' according to the list of missing blocks.</p>
+<p>Node A can <a href="../chainbase/#rollback-when-forking">switch to a longer branch</a> only if the common ancestor is at or above its latest solidified height.</p>
+<p>Suppose node A sends the same summary, but node B follows a different branch.</p>
+<p>Node B finds the last matching block in the summary at height 1015 and returns 1015, 1016', 1017', 1018', and 1019'. As shown below, node A already has 1016' and 1017' on a fork, so it requests only 1018' and 1019'.</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/network_sync2.png" /></p>
-<p>In another switching chain scenario, the height of the local main chain header block is 1018, the height of the solidified block is 1000, and the common block is 1017', which is located on the fork chain. The local blockchain summary of node A obtained by the dichotomy is 1000, 1009, 1014, 1016', and 1017'.</p>
-<p>After node B receives the chain summary of node A, combined with the local chain, it can produce the list of blocks that node A lacks 1017', 1018', and 1019'. Then, node A requests to synchronize blocks 1018', and 1019' according to the list of missing blocks.</p>
+<p>If the peers have already identified 1017' as a shared block, node A summarizes the fork up to that block. Its summary contains 1000, 1009, 1014, 1016', and 1017'.</p>
+<p>Node B returns 1017', 1018', and 1019'. Node A requests 1018' and 1019'.</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/network_sync3.png" /></p>
 <h2 id="block-and-transaction-broadcast">Block and Transaction Broadcast<a class="headerlink" href="#block-and-transaction-broadcast" title="Permanent link">&para;</a></h2>
-<p>When the super representative node produces a new block, or the fullnode receives a new transaction initiated by the user, the transaction &amp; block broadcasting process will be initiated. When a node receives a new block or new transaction, it will forward the corresponding block or transaction, and the forwarding process is the same as that of broadcasting. The message interaction is shown in the following figure:</p>
+<p>A Super Representative broadcasts newly produced blocks, and a full node broadcasts transactions it accepts from users. Peers normally use the same inventory exchange to forward eligible blocks and transactions.</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/network_broadcastflow.png" /></p>
 <p>The types of messages involved include:</p>
 <ul>
 <li><code>INVENTORY</code> - broadcast list: list of block or transaction ids</li>
 <li><code>FETCH_INV_DATA</code> - the list data that the node needs to get: block or transaction id list</li>
 <li><code>BLOCK</code> - block data</li>
-<li><code>TRXS</code> - transaction data</li>
+<li><code>TRXS</code> - one or more transactions. <code>TRX</code> is valid as an inventory type, but a standalone <code>TRX</code> message is rejected.</li>
 </ul>
-<p>Node A sends the transaction or block to be broadcast to Node B via the <code>INVENTORY</code> list message. After node B receives the <code>INVENTORY</code> list message, it needs to check the status of the peer node, and if it can receive the message, it puts the blocks/transactions in the list into the "to be fetched queue" <code>invToFetch</code>. If it is a block list, it will also trigger the "get block &amp; transaction task" immediately to send a <code>FETCH_INV_DATA</code> message to node A to get the block &amp; transaction.</p>
-<p>After node A receives the <code>FETCH_INV_DATA</code> message, it will check whether an "INVENTORY" message has been sent to the peer. If it has been sent, it will send a transaction or block message to node B according to the list data. After node B receives the transaction or block message, it processes the message and triggers the forwarding process.</p>
+<p>Node A announces block or transaction IDs in an <code>INVENTORY</code> message. Node B queues the IDs it needs in <code>invToFetch</code> and requests the data with <code>FETCH_INV_DATA</code>. After checking that it announced the requested IDs to node B, node A replies with <code>BLOCK</code> or <code>TRXS</code>.</p>
+<p>Node B immediately tries to fetch a new block from a peer that announced it and is not synchronizing. It prefers an idle peer but can also use one with pending transaction requests. If the peer disconnects, node B reuses any outstanding request for the same block from another peer or requeues the block if another source is available.</p>
 <h3 id="inbound-validation-and-backpressure">Inbound Validation and Backpressure<a class="headerlink" href="#inbound-validation-and-backpressure" title="Permanent link">&para;</a></h3>
 <p>Before accepting or forwarding broadcast data, java-tron applies validation and resource controls at the P2P boundary:</p>
 <table>
@@ -4054,7 +4087,11 @@
 <tbody>
 <tr>
 <td>Inventory type and duplicates</td>
-<td>The inventory type in an <code>INVENTORY</code> or <code>FETCH_INV_DATA</code> message must be either <code>TRX</code> or <code>BLOCK</code>. Duplicate hashes within either message and duplicate transactions within a <code>TRXS</code> message cause the message to be rejected and the sending peer to be disconnected with <code>BAD_PROTOCOL</code>.</td>
+<td>The inventory type in an <code>INVENTORY</code> or <code>FETCH_INV_DATA</code> message must be either <code>TRX</code> or <code>BLOCK</code>. Duplicate hashes within either message and duplicate transactions within a <code>TRXS</code> message cause the message to be rejected and the sending peer to be disconnected with <code>BAD_PROTOCOL</code>. The same applies to an empty list in any of these three message types.</td>
+</tr>
+<tr>
+<td>Message size</td>
+<td>Before decoding transactions, java-tron checks the batch size (up to 1,000 transactions in <code>TRXS</code>) and the encoded block size (up to 2,001,000 bytes).</td>
 </tr>
 <tr>
 <td>Transaction inventory rate</td>
@@ -4069,21 +4106,26 @@
 <td>If the transaction handling queues and transaction cache exceed <code>node.maxTrxCacheSize</code>, new transaction inventory announcements are dropped until capacity becomes available. The default is <code>50000</code>; values below <code>2000</code> are raised to <code>2000</code>.</td>
 </tr>
 <tr>
-<td>Signature length</td>
-<td>Every signature in a transaction received over P2P, as well as the signature in a fast-forward <code>HelloMessage</code>, must be between <code>65</code> and <code>68</code> bytes, inclusive. A transaction containing a signature outside this range is treated as a bad transaction; an incorrectly sized <code>HelloMessage</code> signature is rejected before signature verification.</td>
+<td>Transaction batch validation</td>
+<td>Each transaction in <code>TRXS</code> must contain exactly one contract, and each signature must be 65–68 bytes. If either check fails during batch validation, the node rejects the entire batch and disconnects the sender with <code>BAD_TX</code>.</td>
 </tr>
 <tr>
-<td>Block validation</td>
-<td>An announced block is validated before it is re-broadcast. An invalid Merkle root or block signature causes the sending peer to be disconnected with the <code>BAD_BLOCK</code> reason.</td>
+<td>Individual transactions</td>
+<td>java-tron skips transactions with nonempty <code>raw_data.auths</code>. It removes unknown top-level fields and clears <code>ret</code> from each remaining transaction, then skips any that still exceed 500 KiB.</td>
 </tr>
 <tr>
 <td>Protobuf normalization</td>
-<td>For a received <code>Block</code>, java-tron removes unknown protobuf fields from both the block itself and its <code>BlockHeader</code> before processing or forwarding it.</td>
+<td>The parser discards unknown fields in handshake and inventory messages. For received blocks, java-tron removes unknown fields from <code>Block</code> and <code>BlockHeader</code> and trims witness signatures longer than 65 bytes to their first 65 bytes.</td>
+</tr>
+<tr>
+<td>Block validation</td>
+<td>Broadcast and synchronization blocks must have a valid Merkle root. Each transaction must contain exactly one contract and occupy at least 80 serialized bytes. Before forwarding a broadcast block, java-tron also checks that the witness is active and verifies the block signature. An invalid Merkle root or signature at this stage disconnects the peer with <code>BAD_BLOCK</code>.</td>
 </tr>
 </tbody>
 </table>
+<p>At block admission, <code>Manager</code> uses the <a href="../chainbase/#rollback-when-receiving-blocks">committed witness permissions</a> to verify signatures on synchronization blocks and recheck those on broadcast blocks.</p>
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
-<p>This article introduces the P2P network, the lowest level module of TRON. Node discovery and node connection have been extracted into the external libp2p dependency and are only briefly located here; block synchronization and the process of block and transaction broadcasting, which remain in java-tron's <code>core/net</code>, are introduced in detail. I hope that reading this article can help developers to further understand and develop java-tron network-related modules.</p>
+<p>In java-tron, <code>p2p</code> discovers peers and maintains connections. Once the application handshake succeeds, <code>core/net</code> uses chain summaries to synchronize missing blocks and inventory messages to announce new blocks and transactions.</p>
 
 
 
@@ -4104,7 +4146,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="September 7, 2026 03:12:03 UTC">September 7, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 24, 2026 09:42:34 UTC">December 24, 2026</span>
   </span>
 
     

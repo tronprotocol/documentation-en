@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -539,6 +541,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3544,7 +3568,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -3786,6 +3810,7 @@
 <h2 id="additional-configuration">Additional configuration<a class="headerlink" href="#additional-configuration" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="connecting_to_tron/">Connect to the TRON network</a> — Network and genesis settings, discovery, active and passive peers, connection limits, status verification, troubleshooting, and private-network connectivity.</li>
+<li><a href="admin_rpc/">Admin JSON-RPC</a> — Inspect connections, manage peers, and maintain a persistent IP blocklist over IPC or HTTP.</li>
 <li><a href="../architecture/database/">Database configuration</a> — Storage-engine support by CPU architecture, RocksDB configuration and optimization, and LevelDB-to-RocksDB migration on x86_64.</li>
 <li><a href="../architecture/event/">Event subscription</a> — Local event subscription through Kafka or MongoDB plugins, supported event types and filters, the event query service, and built-in ZeroMQ subscription.</li>
 <li><a href="metrics/">Set up node metrics monitoring</a> — Enabling java-tron metrics and deploying Prometheus and Grafana.</li>
@@ -3794,6 +3819,7 @@
 <ul>
 <li><a href="backup_restore/">Backup and restore</a> — Stopping and archiving a node data directory, restoring a backup, and using public Mainnet or Nile data snapshots.</li>
 <li><a href="toolkit/">Node maintenance toolkit</a> — Keystore management, database partitioning, Lite FullNode pruning, fast copying, LevelDB-to-RocksDB conversion, LevelDB startup optimization, and Merkle-root computation.</li>
+<li><a href="toolkit/#backfill-bloom">Backfill historical log indexes</a> — Rebuild missing SectionBloom entries from retained transaction receipts with Toolkit.</li>
 </ul>
 
 
@@ -3815,7 +3841,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="September 24, 2026 13:37:07 UTC">September 24, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 03:55:21 UTC">December 17, 2026</span>
   </span>
 
     

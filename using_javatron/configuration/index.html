@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -502,12 +504,27 @@
   
 </li>
       
-        <li class="md-nav__item ">
-  <a href="#customize-your-configuration" class="md-nav__link" >
+        <li class="md-nav__item has-children">
+  <a href="#customize-your-configuration" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       Customize your configuration
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Customize your configuration" hidden>
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item ">
+  <a href="#upgrading-a-node-that-sets-cryptoengine" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Upgrading a node that sets crypto.engine
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -529,12 +546,27 @@
   
 </li>
       
-        <li class="md-nav__item ">
-  <a href="#network-and-peer-configuration" class="md-nav__link" >
+        <li class="md-nav__item has-children">
+  <a href="#network-and-peer-configuration" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       Network and peer configuration
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Network and peer configuration" hidden>
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item ">
+  <a href="#publishing-a-dns-node-list" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Publishing a DNS node list
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -547,12 +579,36 @@
   
 </li>
       
-        <li class="md-nav__item ">
-  <a href="#api-services-and-ports" class="md-nav__link" >
+        <li class="md-nav__item has-children">
+  <a href="#api-services-and-ports" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       API services and ports
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="API services and ports" hidden>
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item ">
+  <a href="#connection-limits" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Connection limits
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#json-field-names-and-api-access" class="md-nav__link" >
+    <span class="md-ellipsis">
+      JSON field names and API access
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -706,6 +762,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3711,7 +3789,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -3860,12 +3938,27 @@
   
 </li>
       
-        <li class="md-nav__item ">
-  <a href="#customize-your-configuration" class="md-nav__link" >
+        <li class="md-nav__item has-children">
+  <a href="#customize-your-configuration" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       Customize your configuration
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Customize your configuration" hidden>
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item ">
+  <a href="#upgrading-a-node-that-sets-cryptoengine" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Upgrading a node that sets crypto.engine
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -3887,12 +3980,27 @@
   
 </li>
       
-        <li class="md-nav__item ">
-  <a href="#network-and-peer-configuration" class="md-nav__link" >
+        <li class="md-nav__item has-children">
+  <a href="#network-and-peer-configuration" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       Network and peer configuration
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Network and peer configuration" hidden>
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item ">
+  <a href="#publishing-a-dns-node-list" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Publishing a DNS node list
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -3905,12 +4013,36 @@
   
 </li>
       
-        <li class="md-nav__item ">
-  <a href="#api-services-and-ports" class="md-nav__link" >
+        <li class="md-nav__item has-children">
+  <a href="#api-services-and-ports" class="md-nav__link" onclick="toggleChildren(event)" aria-expanded="false">
     <span class="md-ellipsis">
       API services and ports
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="API services and ports" hidden>
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item ">
+  <a href="#connection-limits" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Connection limits
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#json-field-names-and-api-access" class="md-nav__link" >
+    <span class="md-ellipsis">
+      JSON field names and API access
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -4067,6 +4199,11 @@
 </code></pre></div>
 <p>This is an excerpt to merge into your network configuration, not a complete deployment file. Both settings default to <code>false</code> in <code>reference.conf</code>; removing either override restores its default.</p>
 <p>When upgrading an existing deployment, compare and merge configuration changes as described in the <a href="../../releases/upgrade-instruction/#step-4-replace-old-files">upgrade guide</a>, preserving supported custom settings even when they are absent from the <code>config.conf</code> template.</p>
+<h3 id="upgrading-a-node-that-sets-cryptoengine">Upgrading a node that sets <code>crypto.engine</code><a class="headerlink" href="#upgrading-a-node-that-sets-cryptoengine" title="Permanent link">&para;</a></h3>
+<ul>
+<li>If <code>crypto.engine = "eckey"</code>, remove the setting to avoid a startup warning. No migration is required.</li>
+<li>If <code>crypto.engine = "sm2"</code>, the node cannot start after the upgrade. Stay on a release that supports SM2/SM3 until the migration is complete. Removing the setting does not convert your chain data or keys.</li>
+</ul>
 <h2 id="start-a-node-with-an-external-configuration">Start a node with an external configuration<a class="headerlink" href="#start-a-node-with-an-external-configuration" title="Permanent link">&para;</a></h2>
 <p>Pass the external file with <code>-c</code> and choose the node's output directory with <code>-d</code>:</p>
 <div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>FullNode.jar<span class="w"> </span><span class="se">\</span>
@@ -4104,7 +4241,7 @@ node {
 </code></pre></div>
 <p>Keep key names and value types exactly as shown in <code>reference.conf</code>. In particular, use unquoted <code>true</code> / <code>false</code> for booleans, numbers for numeric settings, quoted strings for text, and square brackets for lists.</p>
 <h2 id="conditional-shutdown">Conditional shutdown<a class="headerlink" href="#conditional-shutdown" title="Permanent link">&para;</a></h2>
-<p>Use <code>node.shutdown</code> to stop the node automatically at a specified block time or height, or after synchronizing a specified number of blocks. Configure exactly one of <code>BlockTime</code>, <code>BlockHeight</code>, or <code>BlockCount</code>. See <a href="../installing_javatron/#configuring-conditional-shutdown">Configuring Conditional Shutdown</a> for configuration examples and constraints.</p>
+<p>To schedule a shutdown, set exactly one of <code>BlockHeight</code>, <code>BlockCount</code>, or <code>BlockTime</code> under <code>node.shutdown</code>. See <a href="../installing_javatron/#configuring-conditional-shutdown">Configuring Conditional Shutdown</a> for examples, shutdown timing, and restart constraints.</p>
 <h2 id="network-and-peer-configuration">Network and peer configuration<a class="headerlink" href="#network-and-peer-configuration" title="Permanent link">&para;</a></h2>
 <p>The main peer-to-peer settings are:</p>
 <table>
@@ -4133,7 +4270,7 @@ node {
 </tr>
 <tr>
 <td><code>node.discovery.external.ip</code></td>
-<td>Advertises a specific public IP address to peers.</td>
+<td>Specifies a <a href="../connecting_to_tron/#domain-names-in-peer-configuration">fallback IPv4 address</a> to advertise to peers. Omit the port.</td>
 </tr>
 <tr>
 <td><code>seed.node.ip.list</code></td>
@@ -4159,6 +4296,8 @@ node {
 </table>
 <p>Open the P2P listen port in the host firewall when the node must accept inbound peers. If the node is behind NAT, make sure the advertised external address and port forwarding agree with the node configuration.</p>
 <p>See <a href="../connecting_to_tron/">Connecting to the TRON network</a> for discovery, seed, active, passive, IPv6, and connection-limit examples.</p>
+<h3 id="publishing-a-dns-node-list">Publishing a DNS node list<a class="headerlink" href="#publishing-a-dns-node-list" title="Permanent link">&para;</a></h3>
+<p>Set <code>node.dns.treeUrls</code> to discover peers through DNS trees. Enable <code>node.dns.publish</code> only if you <a href="../connecting_to_tron/#publishing-a-dns-node-list">publish your own node list</a>.</p>
 <h2 id="storage-and-output-directories">Storage and output directories<a class="headerlink" href="#storage-and-output-directories" title="Permanent link">&para;</a></h2>
 <p>The <code>-d</code> / <code>--output-directory</code> option selects the node's output root. <code>storage.db.directory</code> selects the database directory underneath that root. For example:</p>
 <div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>FullNode.jar<span class="w"> </span>-c<span class="w"> </span>/etc/java-tron/mainnet.conf<span class="w"> </span>-d<span class="w"> </span>/data/fullnode
@@ -4238,20 +4377,71 @@ node {
 <td><code>node.jsonrpc.httpPBFTPort</code></td>
 <td>Disabled, <code>8565</code></td>
 </tr>
+<tr>
+<td>Admin HTTP</td>
+<td><code>node.admin.http.enable</code></td>
+<td><code>node.admin.http.port</code></td>
+<td>Disabled, <code>127.0.0.1:8575</code></td>
+</tr>
+<tr>
+<td>Admin IPC</td>
+<td><code>node.admin.ipc.enable</code></td>
+<td>—</td>
+<td>Disabled</td>
+</tr>
 </tbody>
 </table>
+<p>Admin HTTP has no built-in authentication. Keep <code>node.admin.http.listenAddress</code> on loopback unless you enforce external access controls. See <a href="../admin_rpc/">Admin JSON-RPC</a> for setup.</p>
+<p>The <code>WalletExtension</code> gRPC service has been removed. If your configuration still sets <code>node.walletExtensionApi</code>, the node logs a warning and ignores the setting.</p>
 <p>Request and message size limits are configured independently:</p>
 <ul>
 <li><code>node.http.maxMessageSize</code> controls HTTP request bodies.</li>
 <li><code>node.rpc.maxMessageSize</code> controls gRPC request messages.</li>
-<li><code>node.jsonrpc.maxMessageSize</code> controls JSON-RPC request bodies.</li>
+<li><code>node.jsonrpc.maxMessageSize</code> limits public JSON-RPC, Admin HTTP, and Admin IPC requests.</li>
 <li><code>node.jsonrpc.maxBatchSize</code>, <code>maxResponseSize</code>, and filter limits constrain JSON-RPC workloads.</li>
 </ul>
-<p><code>node.rpc.maxConcurrentCallsPerConnection</code> limits the number of concurrent gRPC
-calls on one connection. Its default value is <code>100</code>, and setting it to <code>0</code> also
-uses <code>100</code>. If a client needs more than 100 concurrent calls on one connection,
-configure a larger positive value.</p>
-<p>Use <code>node.disabledApi</code> to disable selected HTTP, gRPC, or PBFT methods. It does not disable JSON-RPC methods; disable a JSON-RPC service with its <code>node.jsonrpc.*Enable</code> switch.</p>
+<h3 id="connection-limits">Connection limits<a class="headerlink" href="#connection-limits" title="Permanent link">&para;</a></h3>
+<p>When an HTTP server reaches <code>node.maxHttpConnectNumber</code> (default <code>50</code>), it closes connections that remain idle for 10 seconds. Time spent processing a request does not count as idle.</p>
+<p>The following gRPC settings apply per connection. A negative value for any of these five settings prevents startup.</p>
+<table>
+<thead>
+<tr>
+<th>Setting under <code>node.rpc</code></th>
+<th style="text-align: right;">Default</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>maxConcurrentCallsPerConnection</code></td>
+<td style="text-align: right;"><code>100</code></td>
+<td>Maximum concurrent calls. Set a larger positive value for more calls. <code>0</code> selects the default.</td>
+</tr>
+<tr>
+<td><code>maxConnectionIdleInMillis</code></td>
+<td style="text-align: right;"><code>60000</code></td>
+<td>Idle timeout in milliseconds. <code>0</code> disables the timeout.</td>
+</tr>
+<tr>
+<td><code>maxConnectionAgeInMillis</code></td>
+<td style="text-align: right;"><code>0</code></td>
+<td>Maximum connection age in milliseconds. <code>0</code> allows connections of any age.</td>
+</tr>
+<tr>
+<td><code>maxRstStream</code></td>
+<td style="text-align: right;"><code>1000</code></td>
+<td>Maximum <code>RST_STREAM</code> frames per window. <code>0</code> selects the default.</td>
+</tr>
+<tr>
+<td><code>secondsPerWindow</code></td>
+<td style="text-align: right;"><code>5</code></td>
+<td>Window duration in seconds. <code>0</code> selects the default.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="json-field-names-and-api-access">JSON field names and API access<a class="headerlink" href="#json-field-names-and-api-access" title="Permanent link">&para;</a></h3>
+<p>Use protobuf field names in HTTP JSON requests and in ABI JSON embedded in JSON-RPC requests. If older clients use numeric aliases (<code>1</code> through <code>9</code>), set <code>node.allowNumericFieldAlias</code> to <code>true</code> and restart the node. The default is <code>false</code>.</p>
+<p>Use <code>node.disabledApi</code> to disable selected HTTP, gRPC, or PBFT methods. It does not disable JSON-RPC methods. To disable a public JSON-RPC service, turn off the corresponding <code>node.jsonrpc.*Enable</code> switch. For administrative services, use the switches under <code>node.admin</code>.</p>
 <p>Do not expose administrative or transaction-building APIs directly to an untrusted network. Restrict listening access with host or network controls, and place public services behind an appropriately configured gateway when necessary. See the <a href="../../api/http/">HTTP API</a> and <a href="../../api/json-rpc/">JSON-RPC API</a> guides for protocol-specific behavior.</p>
 <h2 id="tvm-and-constant-call-configuration">TVM and constant-call configuration<a class="headerlink" href="#tvm-and-constant-call-configuration" title="Permanent link">&para;</a></h2>
 <p>TVM simulation and Energy-estimation behavior is configured under <code>vm</code>:</p>
@@ -4327,7 +4517,7 @@ they are not part of dynamic configuration reload.</p>
 <p>When <code>rate.limiter.apiNonBlocking</code> is <code>true</code>, all strategies, including <code>GlobalPreemptibleAdapter</code>, reject requests immediately if no permit is available. When it is <code>false</code>, QPS and per-IP QPS strategies block until a token becomes available, while <code>GlobalPreemptibleAdapter</code> waits for a concurrency permit for at most two seconds before rejecting the request.</p>
 <p>P2P message limits are separate and live under <code>rate.limiter.p2p</code>.</p>
 <h2 id="block-production-credentials">Block production credentials<a class="headerlink" href="#block-production-credentials" title="Permanent link">&para;</a></h2>
-<p>A node started with <code>--witness</code> needs access to the block producer's signing key. Prefer <code>localwitnesskeystore</code> for production deployments. <code>localwitness</code> stores a private key directly in the configuration file and therefore requires especially careful file protection.</p>
+<p>A node started with <code>-w</code> or <code>--witness</code> needs access to the block producer's signing key. Use <code>localwitnesskeystore</code> to load an encrypted keystore. The plaintext options <code>localwitness</code> and <code>-p</code> (<code>--private-key</code>) are deprecated. A witness node logs a warning at startup if it uses either option.</p>
 <p>Restrict the configuration and keystore files to the node's operating-system user, do not commit secrets to source control, and do not reuse a production key in test environments. See <a href="../installing_javatron/#starting-a-block-production-node">Starting a Block Production Node</a> and <a href="../installing_javatron/#specifying-super-representative-account-private-key-using-keystore-password">Specifying the private key with a keystore</a>.</p>
 <h2 id="block-production-backup">Block production backup<a class="headerlink" href="#block-production-backup" title="Permanent link">&para;</a></h2>
 <p>Use <code>node.backup</code> to configure master-slave mode for multiple block-producing FullNodes using the same witness account. See <a href="../installing_javatron/#master-slave-mode-for-block-production-fullnodes">Master-Slave Mode for Block Production FullNodes</a> for configuration details and deployment examples.</p>
@@ -4353,6 +4543,7 @@ they are not part of dynamic configuration reload.</p>
 </code></pre></div>
 <p><code>checkInterval</code> is measured in seconds. Use this feature with an on-disk configuration file, either selected through <code>-c</code> or discovered as <code>./config.conf</code>, because the reload service watches the selected file for modification.</p>
 <p>Currently, a dynamic reload applies only changes to <code>node.active</code> and <code>node.passive</code>. Other settings, including ports, storage, API switches, rate limits, and <code>node.fastForward</code>, require a process restart. The successful reload messages use the <code>DEBUG</code> level and are hidden by the default <code>INFO</code> level of the <code>app</code> logger. After editing the file, enable <code>DEBUG</code> logging for the <code>app</code> logger to see the reload messages, or verify the updated peer connections through the node's runtime state.</p>
+<p>If a reload fails, the node logs the error and continues checking the file. Correct the configuration and save it again. The node retries only when it detects a newer modification time.</p>
 <h2 id="validate-a-configuration-change">Validate a configuration change<a class="headerlink" href="#validate-a-configuration-change" title="Permanent link">&para;</a></h2>
 <p>Before applying a configuration in production:</p>
 <ol>
@@ -4384,7 +4575,7 @@ they are not part of dynamic configuration reload.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 21, 2026 09:26:21 UTC">October 21, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 03:55:21 UTC">December 17, 2026</span>
   </span>
 
     

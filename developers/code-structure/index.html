@@ -371,6 +371,8 @@
       
         
       
+        
+      
     
     
       
@@ -537,6 +539,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../using_javatron/admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3335,6 +3359,15 @@
 </li>
         
           <li class="md-nav__item ">
+  <a href="#p2p" class="md-nav__link" >
+    <span class="md-ellipsis">
+      P2P
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
   <a href="#common" class="md-nav__link" >
     <span class="md-ellipsis">
       Common
@@ -3672,7 +3705,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -3832,6 +3865,15 @@
 </li>
         
           <li class="md-nav__item ">
+  <a href="#p2p" class="md-nav__link" >
+    <span class="md-ellipsis">
+      P2P
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
   <a href="#common" class="md-nav__link" >
     <span class="md-ellipsis">
       Common
@@ -3934,7 +3976,7 @@
 <h1 id="java-tron-core-modules">java-tron Core Modules<a class="headerlink" href="#java-tron-core-modules" title="Permanent link">&para;</a></h1>
 <h2 id="code-structure">Code Structure<a class="headerlink" href="#code-structure" title="Permanent link">&para;</a></h2>
 <p>java-tron is a TRON network client developed based on the Java language. It implements all the functions mentioned in the TRON white paper, including consensus mechanism, cryptography, database, TVM virtual machine, network management, etc. Starting java-tron runs a TRON node. This document details the code structure of java-tron and introduces the functions of its various modules to facilitate code analysis and development.</p>
-<p>java-tron adopts a modular code structure; the code structure is clear and easy to maintain and expand. The core of java-tron consists of 7 modules: <a href="#protocol">Protocol</a>, <a href="#common">Common</a>, <a href="#chainbase">Chainbase</a>, <a href="#consensus">Consensus</a>, <a href="#actuator">Actuator</a>, <a href="#crypto">Crypto</a>, <a href="#framework">Framework</a>. This document introduces the functions of these 7 core modules and their code organization. In addition, java-tron includes three auxiliary modules:</p>
+<p>java-tron adopts a modular code structure; the code structure is clear and easy to maintain and expand. The core of java-tron consists of 8 modules: <a href="#protocol">Protocol</a>, <a href="#p2p">P2P</a>, <a href="#common">Common</a>, <a href="#chainbase">Chainbase</a>, <a href="#consensus">Consensus</a>, <a href="#actuator">Actuator</a>, <a href="#crypto">Crypto</a>, <a href="#framework">Framework</a>. This document introduces the functions of these 8 core modules and their code organization. In addition, java-tron includes three auxiliary modules:</p>
 <ul>
 <li><code>plugins</code> - A set of node maintenance tools (Toolkit), providing offline database operations such as lite, convert, copy, move, and archive, as well as keystore management commands</li>
 <li><code>platform</code> - CPU architecture adaptation module that combines shared code from <code>common</code> with build-time-selected implementations from <code>x86</code> or <code>arm</code>, including math operations and market order comparators</li>
@@ -3963,12 +4005,38 @@ The protocol module defines:</p>
 <ul>
 <li><code>api/</code> - The gRPC interface and data structure provided by the java-tron node externally</li>
 <li><code>core/</code> - Data structure for communication between nodes and between modules within nodes<ul>
-<li><code>Discover.proto</code> - Node discovers related data structures</li>
+<li><code>Discover.proto</code> - Defines <code>Endpoint</code> and <code>BackupMessage</code></li>
 <li><code>TronInventoryItems.proto</code> - Data structure related to block transferring between nodes</li>
 <li><code>contract/</code> - Contract related data structures</li>
 <li><code>Tron.proto</code> - Other important data structures, including accounts, blocks, transactions, resources, super representatives, voting, and proposals...</li>
 </ul>
 </li>
+</ul>
+<h3 id="p2p">P2P<a class="headerlink" href="#p2p" title="Permanent link">&para;</a></h3>
+<p>The <a href="https://github.com/tronprotocol/java-tron/tree/master/p2p">p2p</a> module handles peer discovery, DNS-based node lists, TCP connections, and keep-alive messages. The UDP discovery messages are defined in <code>p2p/src/main/proto/Discover.proto</code>.</p>
+<div class="highlight"><pre><span></span><code>|-- p2p/src/main
+    |-- java/org/tron/p2p
+    |   |-- P2pConfig.java
+    |   |-- P2pEventHandler.java
+    |   |-- P2pService.java
+    |   |-- base
+    |   |-- connection
+    |   |-- discover
+    |   |-- dns
+    |   |-- example
+    |   |-- exception
+    |   |-- stats
+    |   |-- utils
+    |-- proto
+        |-- Connect.proto
+        |-- Discover.proto
+</code></pre></div>
+<ul>
+<li><code>P2pService.java</code> - Starts and stops the P2P service and manages peer connections</li>
+<li><code>P2pEventHandler.java</code> - Defines callbacks for peer connections, disconnections, and incoming messages</li>
+<li><code>connection/</code> - Manages TCP connections, handshakes, and keep-alive messages</li>
+<li><code>discover/</code> - Discovers peers over UDP</li>
+<li><code>dns/</code> - Publishes and retrieves DNS-based node lists</li>
 </ul>
 <h3 id="common">Common<a class="headerlink" href="#common" title="Permanent link">&para;</a></h3>
 <p>The common module encapsulates common components and tools, such as exception handling and metrics monitoring tools, making them easily accessible for use by other modules.</p>
@@ -3977,7 +4045,6 @@ The protocol module defines:</p>
     |-- common
     |   |-- args
     |   |-- cache
-    |   |-- config
     |   |-- cron
     |   |-- entity
     |   |-- es
@@ -3991,11 +4058,12 @@ The protocol module defines:</p>
     |   |-- setting
     |   |-- utils
     |-- core
-        |-- config
-        |-- db
-        |-- db2
-        |-- exception
-        |-- vm
+    |   |-- config
+    |   |-- db
+    |   |-- db2
+    |   |-- exception
+    |   |-- vm
+    |-- json
 </code></pre></div>
 <ul>
 <li><code>common/prometheus</code> - Prometheus metrics monitoring</li>
@@ -4115,10 +4183,11 @@ Consensus module divides the consensus process into several important parts that
 </ul>
 <p>Depending on their businesses, developers may set up Actuator accordingly and customize the processing of different types of transactions.</p>
 <h3 id="crypto">Crypto<a class="headerlink" href="#crypto" title="Permanent link">&para;</a></h3>
-<p>The Crypto module is relatively independent yet crucial to the system. Data security in java-tron is almost entirely guaranteed by this module. Currently, SM2 and ECKey encryption algorithms are supported.</p>
+<p>The Crypto module provides digital signatures, address derivation, and keystore management.</p>
 <p><a href="https://github.com/tronprotocol/java-tron/tree/develop/crypto">crypto</a> module's source code is located at: <code>https://github.com/tronprotocol/java-tron/tree/develop/crypto</code>, its directory structure is as follows:
 <div class="highlight"><pre><span></span><code>|-- crypto/src/main/java/org/tron
     |-- common
+    |   |-- bloom
     |   |-- crypto
     |       |-- Blake2bfMessageDigest.java
     |       |-- ECKey.java
@@ -4126,10 +4195,8 @@ Consensus module divides the consensus process into several important parts that
     |       |-- Rsv.java
     |       |-- SignInterface.java
     |       |-- SignUtils.java
-    |       |-- SignatureInterface.java
     |       |-- cryptohash
     |       |-- jce
-    |       |-- sm2
     |       |-- zksnark
     |-- keystore
         |-- Credentials.java
@@ -4138,11 +4205,11 @@ Consensus module divides the consensus process into several important parts that
         |-- WalletUtils.java
 </code></pre></div></p>
 <ul>
-<li><code>common/crypto</code> - Provides cryptographic primitives and implementations; <code>ECKey.java</code> provides an ECDSA implementation over secp256k1, <code>sm2</code> provides an SM2 signature implementation, and <code>zksnark</code> provides implementations of cryptographic primitives used in zero-knowledge proofs</li>
+<li><code>common/crypto</code> - Provides cryptographic primitives and implementations; <code>ECKey.java</code> provides an ECDSA implementation over secp256k1, and <code>zksnark</code> provides implementations of cryptographic primitives used in zero-knowledge proofs</li>
 <li><code>keystore</code> - Provides keystore file management utilities</li>
 </ul>
 <h3 id="framework">Framework<a class="headerlink" href="#framework" title="Permanent link">&para;</a></h3>
-<p>The Framework module serves as the core of java-tron and the primary entry point for the node. It manages the initialization of all other modules and handles the core business logic. The framework module includes the services provided externally as well as the block broadcasting and processing procedures; low-level peer discovery and connection transport are provided by the external libp2p dependency, while the TRON protocol layer (handshake, keep-alive, message dispatch, synchronization, and broadcast) is still handled by the framework's <code>core/net</code>.</p>
+<p>The Framework module serves as the core of java-tron and the primary entry point for the node. It manages the initialization of all other modules and handles the core business logic. The framework module includes the services provided externally as well as the block broadcasting and processing procedures. The <a href="#p2p">P2P</a> module handles peer discovery, TCP connections, transport handshakes, and keep-alive messages, while the framework's <code>core/net</code> handles application handshakes, message dispatch, synchronization, and broadcast.</p>
 <p><a href="https://github.com/tronprotocol/java-tron/tree/develop/framework">framework</a> module's source code is located at:  <code>https://github.com/tronprotocol/java-tron/tree/develop/framework</code>, its directory structure is as follows:</p>
 <div class="highlight"><pre><span></span><code>|-- framework/src/main/java/org/tron
     |-- common
@@ -4154,6 +4221,7 @@ Consensus module divides the consensus process into several important parts that
     |   |-- zksnark
     |-- core
     |   |-- Wallet.java
+    |   |-- admission
     |   |-- capsule
     |   |-- config
     |   |-- consensus
@@ -4161,6 +4229,9 @@ Consensus module divides the consensus process into several important parts that
     |   |-- metrics
     |   |-- net
     |   |-- services
+    |   |   |-- admin
+    |   |   |-- http
+    |   |   |-- jsonrpc
     |   |-- trie
     |   |-- zen
     |-- program
@@ -4168,13 +4239,17 @@ Consensus module divides the consensus process into several important parts that
 </code></pre></div>
 <ul>
 <li><code>program/FullNode.java</code> - It is the entry point of the program and initializes external HTTP, gRPC and json-rpc interface services</li>
-<li><code>core/services</code> - Defines the externally provided services, its subdirectory <code>http/</code> contains all http interface processing classes, <code>jsonrpc/</code> contains all json-rpc interface processing classes</li>
+<li><code>core/services</code> - Implements the node's HTTP, gRPC, and JSON-RPC services<ul>
+<li><code>http/servlets/</code> - Contains the HTTP handlers. See the <a href="../demo/">Development Example</a>.</li>
+<li><code>jsonrpc/</code> - Implements the public JSON-RPC API</li>
+<li><code>admin/</code> - Implements the node administration JSON-RPC API over IPC and HTTP</li>
+</ul>
+</li>
 <li><code>core/net</code> - Message processing and network business logic, its subdirectory <code>service/</code> handles transaction and block broadcasting, block fetching and synchronization logic</li>
 <li><code>core/db/Manager.java</code> - Transaction and block verification and processing logic</li>
 </ul>
 <blockquote>
-<p><strong>Note</strong>: In earlier versions, the underlying implementations of node discovery and node connection management were located in the <code>common/overlay</code> directory (with subdirectories such as <code>discover</code> and <code>server</code>) of the framework module. This underlying P2P network layer has since been extracted into a standalone external dependency, <a href="https://github.com/tronprotocol/libp2p"><code>io.github.tronprotocol:libp2p</code></a>, and the framework module no longer contains the <code>common/overlay</code> and <code>common/net</code> directories. Low-level peer discovery and connection transport are now provided by the libp2p library, which the framework integrates with through <code>core/net</code> (e.g. <code>TronNetService</code>). The TRON protocol layer above it — handshake, keep-alive, message dispatch, synchronization, broadcast, and peer business-state management — remains in <code>core/net</code>.</p>
-<p>The networking layer above lives in <code>core/net</code>. For a detailed walkthrough of the P2P network subsystem — block synchronization, and block &amp; transaction broadcast — see <a href="../network/">P2P Network Deep Dive</a>.</p>
+<p><code>core/net/TronNetService.java</code> starts the local P2P service and registers the node's message handler. For details, see <a href="../network/">P2P Network Deep Dive</a>.</p>
 </blockquote>
 <h3 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h3>
 <p>This article mainly introduces the code structure of java-tron, as well as the function, location and directory structure of each functional module. Through this article, you will have a general understanding of the overall structure and key interfaces of java-tron, which is helpful for subsequent code analysis and development.</p>
@@ -4198,7 +4273,7 @@ Consensus module divides the consensus process into several important parts that
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="August 24, 2026 13:50:58 UTC">August 24, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 24, 2026 09:42:34 UTC">December 24, 2026</span>
   </span>
 
     

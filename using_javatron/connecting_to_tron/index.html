@@ -14,7 +14,7 @@
         <link rel="prev" href="../private_network/">
       
       
-        <link rel="next" href="../../architecture/database/">
+        <link rel="next" href="../admin_rpc/">
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
@@ -349,6 +349,8 @@
       
         
           
+        
+      
         
       
         
@@ -712,6 +714,24 @@
 </li>
         
           <li class="md-nav__item ">
+  <a href="#publishing-a-dns-node-list" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Publishing a DNS node list
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#manage-peers-at-runtime" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Manage peers at runtime
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
   <a href="#passive-connections" class="md-nav__link" >
     <span class="md-ellipsis">
       Passive Connections
@@ -831,6 +851,28 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
+    
+  </span>
+  
+
+      </a>
     </li>
   
 
@@ -3831,7 +3873,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -4096,6 +4138,24 @@
   <a href="#active-connection-active-peers" class="md-nav__link" >
     <span class="md-ellipsis">
       Active Connection (Active Peers)
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#publishing-a-dns-node-list" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Publishing a DNS node list
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item ">
+  <a href="#manage-peers-at-runtime" class="md-nav__link" >
+    <span class="md-ellipsis">
+      Manage peers at runtime
     </span>
   </a>
   
@@ -4478,6 +4538,7 @@ If your network interface supports IPv6, you can uncomment the relevant lines in
 <p>At startup, java-tron resolves configured domain names to IP addresses. It first uses the operating system resolver, which honors local mappings such as <code>/etc/hosts</code>; if that fails or times out, it falls back to built-in public DNS resolvers. IPv4 is attempted first and IPv6 is used as a fallback. For <code>seed.node.ip.list</code>, <code>node.active</code>, <code>node.passive</code>, and <code>node.fastForward</code>, domain names in the same list are resolved in parallel and entries that cannot be resolved are skipped. In contrast, <code>node.backup.members</code> entries are validated one by one, and any member that cannot be resolved causes startup to fail with a parameter initialization error.</p>
 <p>Only domains in <code>node.backup.members</code> are refreshed periodically, every 60 seconds; domain names in the other peer configuration items are not refreshed automatically.</p>
 <p>Domain names in these peer configuration items use ordinary DNS A/AAAA resolution. This is separate from the DNS tree node-discovery mechanism configured through <code>node.dns.treeUrls</code>.</p>
+<p>For P2P handshakes, the node uses <code>node.discovery.external.ip</code> only if automatic IPv4 detection fails and the host has an IPv4 stack. Leave it empty or supply an IPv4 literal without a port. A hostname or IPv6 address here prevents startup, even though the peer lists above accept both. Check <code>Local ipv4</code> in the startup log to confirm the address used for P2P handshakes.</p>
 <h3 id="persistent-nodes-from-database">Persistent Nodes from Database<a class="headerlink" href="#persistent-nodes-from-database" title="Permanent link">&para;</a></h3>
 <p>When persistence is enabled, nodes in the routing table are periodically written to the database and reused on restart:</p>
 <div class="highlight"><pre><span></span><code><span class="na">node.discovery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">{</span>
@@ -4516,8 +4577,9 @@ If your network interface supports IPv6, you can uncomment the relevant lines in
 <span class="na">}</span>
 </code></pre></div>
 <p>Note: <code>minConnections</code> must not exceed <code>maxConnections</code>, and <code>minActiveConnections</code> must not exceed <code>minConnections</code>; otherwise the node will automatically clamp them at startup.</p>
+<p>Inbound connections waiting for the P2P handshake have separate limits. At most two handshakes can be pending per IP address, including trusted IPs. Once the total reaches 1,016, only trusted IPs can use the remaining slots, up to 1,024 in total. Increasing <code>node.maxConnections</code> does not raise these limits.</p>
 <h3 id="active-connection-active-peers">Active Connection (Active Peers)<a class="headerlink" href="#active-connection-active-peers" title="Permanent link">&para;</a></h3>
-<p>Active peers come from three sources:</p>
+<p>The node selects outbound connection targets from configured peers, peer discovery, and DNS trees.</p>
 <ul>
 <li>Configured active peers (high priority). These connections are made regardless of discovery settings:</li>
 </ul>
@@ -4546,14 +4608,22 @@ If your network interface supports IPv6, you can uncomment the relevant lines in
 <span class="na">}</span>
 </code></pre></div>
 <p>Compared to traditional static seed node list, the DNS tree mechanism offers advantages in P2P network bootstrapping, such as dynamic node updates and resistance to attacks.</p>
-<h3 id="passive-connections">Passive Connections<a class="headerlink" href="#passive-connections" title="Permanent link">&para;</a></h3>
+<p>If you previously published a DNS tree, see the <a href="https://github.com/tronprotocol/java-tron/blob/master/p2p/README.md#124-migration-for-previously-generated-tree-urls">DNS tree migration guide</a> to check whether its URL needs updating.</p>
+<h3 id="publishing-a-dns-node-list">Publishing a DNS node list<a class="headerlink" href="#publishing-a-dns-node-list" title="Permanent link">&para;</a></h3>
+<p>To publish a DNS tree, set <code>node.dns.publish = true</code> and configure the following settings under <code>node.dns</code>.</p>
 <ul>
-<li>The current node will always accept connection requests from nodes listed under <code>node.passive</code></li>
+<li>Supply <code>dnsDomain</code>, <code>dnsPrivate</code>, <code>accessKeyId</code>, and <code>accessKeySecret</code>. Use a 64-digit hexadecimal signing key for <code>dnsPrivate</code>. Keep the key and provider credentials private.</li>
+<li>Set <code>serverType</code> to <code>"aws"</code> and supply <code>awsRegion</code>, or set it to <code>"aliyun"</code> and supply <code>aliyunDnsEndpoint</code>.</li>
+<li>Use a positive <code>changeThreshold</code> and a <code>maxMergeSize</code> from 1 through 5. A value of <code>0</code> selects the corresponding default (<code>0.1</code> and <code>5</code>, respectively). Other out-of-range values prevent startup.</li>
 </ul>
+<h3 id="manage-peers-at-runtime">Manage peers at runtime<a class="headerlink" href="#manage-peers-at-runtime" title="Permanent link">&para;</a></h3>
+<p>Use <a href="../admin_rpc/">Admin JSON-RPC</a> to inspect connections, manage peers, and block or unblock IP addresses without restarting the node.</p>
+<h3 id="passive-connections">Passive Connections<a class="headerlink" href="#passive-connections" title="Permanent link">&para;</a></h3>
+<p>The node treats IPs in <code>node.passive</code> as trusted for incoming connections. Trusted peers bypass the usual connection count checks, but the handshake limits and manual IP blocklist still apply.</p>
 <div class="highlight"><pre><span></span><code><span class="na">node</span><span class="w"> </span><span class="s">{</span>
 <span class="w">  </span><span class="na">...</span>
 <span class="w">  </span><span class="na">passive</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">[</span>
-<span class="w">    </span><span class="c1"># Passive accept connection in any case</span>
+<span class="w">    </span><span class="c1"># Trusted peers for inbound connections</span>
 <span class="w">    </span><span class="c1"># Sample entries:</span>
 <span class="w">    </span><span class="c1"># &quot;192.0.2.20:18888&quot;,</span>
 <span class="w">    </span><span class="c1"># &quot;passive.example.com:18888&quot;</span>
@@ -4561,9 +4631,7 @@ If your network interface supports IPv6, you can uncomment the relevant lines in
 <span class="w">  </span><span class="na">...</span>
 <span class="w"> </span><span class="na">}</span>
 </code></pre></div>
-<ul>
-<li>Other nodes: While a node is discovering other nodes, it will also be discovered by other nodes, and these nodes may also initiate connections to the current node actively.</li>
-</ul>
+<p>Other nodes that discover your node can also initiate connections to it.</p>
 <p>Unlike node discovery, which uses UDP, peer connections use Transmission Control Protocol (TCP) on the same port (18888 by default). However, the port number bound for passive connection is the same as that bound for node discovery. If a node does not want to accept passive connections for security reasons, it can close the TCP 18888 port through the firewall. If a node disables passive connections, the entire network topology will be as shown in the figure below:</p>
 <p><img alt="image" src="https://raw.githubusercontent.com/tronprotocol/documentation-en/master/images/network_topology.png" /></p>
 <h2 id="logs-and-node-status-verification">Logs and Node Status Verification<a class="headerlink" href="#logs-and-node-status-verification" title="Permanent link">&para;</a></h2>
@@ -4631,7 +4699,7 @@ Generate block 79336 success, trxs:0, pendingCount: 0, rePushCount: 0, postponed
 </li>
 <li>
 <p><strong>Not accepting inbound connections</strong></p>
-<p>Configure <code>node.passive</code> to accept connections from trusted peers.</p>
+<p>Check the listening port and firewall rules. For a trusted peer, check <code>node.passive</code> and verify that the IP is absent from the <a href="../admin_rpc/#choose-a-peer-operation">manual blocklist</a>.</p>
 </li>
 <li>
 <p><strong>Shasta Testnet unsupported</strong></p>
@@ -4668,7 +4736,7 @@ Generate block 79336 success, trxs:0, pendingCount: 0, rePushCount: 0, postponed
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 22, 2026 04:38:50 UTC">October 22, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 03:55:21 UTC">December 17, 2026</span>
   </span>
 
     
@@ -4706,13 +4774,13 @@ Generate block 79336 success, trxs:0, pendingCount: 0, rePushCount: 0, postponed
         
         
           
-          <a href="../../architecture/database/" class="md-footer__link md-footer__link--next" aria-label="Next: Database configuration">
+          <a href="../admin_rpc/" class="md-footer__link md-footer__link--next" aria-label="Next: Admin JSON-RPC">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Database configuration
+                Admin JSON-RPC
               </div>
             </div>
             <div class="md-footer__button md-icon">

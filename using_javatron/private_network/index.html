@@ -373,6 +373,8 @@
       
         
       
+        
+      
     
     
       
@@ -598,6 +600,28 @@
   
   <span class="md-ellipsis">
     Network connection
+    
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin_rpc/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Admin JSON-RPC
     
   </span>
   
@@ -3603,7 +3627,7 @@
         
   
   <span class="md-ellipsis">
-    Verify release integrity
+    Verify release signatures
     
   </span>
   
@@ -3836,7 +3860,7 @@ cp<span class="w"> </span>FullNode.jar<span class="w"> </span>./FullNode
 <li>
 <p>Prepare Configuration Files</p>
 <ul>
-<li>Download the current <a href="https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf"><code>framework/src/main/resources/config.conf</code></a>.</li>
+<li>Download the current <a href="https://github.com/tronprotocol/java-tron/blob/master/framework/src/main/resources/config.conf"><code>framework/src/main/resources/config.conf</code></a> and save it as <code>private_net_config.conf</code>.</li>
 <li>Change <code>node.p2p.version</code> to a positive integer that is not used by a public network. The current public IDs are Mainnet <code>11111</code>, Nile <code>201910292</code>, and Shasta <code>1</code>.</li>
 <li>
 <p>Copy it into each node directory and rename the files for distinction.</p>
@@ -3863,10 +3887,10 @@ cp<span class="w"> </span>private_net_config.conf<span class="w"> </span>./FullN
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><code>localwitness</code></td>
-<td style="text-align: left;">The private key of Super Representative (SR) address</td>
+<td style="text-align: left;"><code>localwitnesskeystore</code></td>
+<td style="text-align: left;">Path to the encrypted keystore for the test SR, e.g. <code>["Wallet/sr.json"]</code></td>
 <td style="text-align: left;">Leave empty</td>
-<td style="text-align: left;">Generating blocks requires signing with a private key</td>
+<td style="text-align: left;">Use a dedicated test key. Follow the <a href="../installing_javatron/#specifying-super-representative-account-private-key-using-keystore-password">keystore setup instructions</a> and leave <code>localwitness</code> empty.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>genesis.block.witnesses</code></td>
@@ -3952,7 +3976,7 @@ cp<span class="w"> </span>private_net_config.conf<span class="w"> </span>./FullN
 <p>Start the Nodes</p>
 <p>The startup commands for the Super Representative (block-producing node) and the regular Full Node are slightly different.</p>
 <ul>
-<li>Start the Super Representative (SR) Node:</li>
+<li>Start the Super Representative (SR) Node. The keystore path is relative to the <code>SR</code> directory. Enter the password when prompted.</li>
 </ul>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>SR
 java<span class="w"> </span>-Xmx6g<span class="w"> </span>-XX:+HeapDumpOnOutOfMemoryError<span class="w"> </span>-jar<span class="w"> </span>FullNode.jar<span class="w">  </span>--witness<span class="w">  </span>-c<span class="w"> </span>supernode.conf
@@ -4092,7 +4116,7 @@ java<span class="w"> </span>-Xmx6g<span class="w"> </span>-XX:+HeapDumpOnOutOfMe
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="October 28, 2026 09:17:56 UTC">October 28, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 03:55:21 UTC">December 17, 2026</span>
   </span>
 
     
