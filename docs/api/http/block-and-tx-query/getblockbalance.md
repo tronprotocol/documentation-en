@@ -2,7 +2,7 @@
 
 Returns the block balance trace, containing transactions with recorded TRX balance-change operations. Transactions without such operations are omitted; match entries by `transaction_identifier`, not by their position in the block's transaction list.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBlockBalanceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBlockBalanceServlet.java`
 - Method: `POST`
 - Request: `protocol.BlockBalanceTrace.BlockIdentifier`
 - Response: `protocol.BlockBalanceTrace` (`balance_contract.proto`)

@@ -2,7 +2,7 @@
 
 Query a proposal by ID.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetProposalByIdServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetProposalByIdServlet.java`
 - Method: `GET` / `POST`
 - Response: `protocol.Proposal` (`Tron.proto`)
 

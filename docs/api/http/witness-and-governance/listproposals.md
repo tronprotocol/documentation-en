@@ -2,7 +2,7 @@
 
 Get the list of all proposals.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ListProposalsServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ListProposalsServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.ProposalList`
 

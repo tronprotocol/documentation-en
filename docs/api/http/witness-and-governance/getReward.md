@@ -2,7 +2,7 @@
 
 Query an account's total claimable rewards in sun.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetRewardServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetRewardServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getReward`
 

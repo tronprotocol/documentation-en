@@ -2,7 +2,7 @@
 
 Returns the list of all transaction IDs in the pending pool.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionListFromPendingServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionListFromPendingServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.TransactionIdList`
 

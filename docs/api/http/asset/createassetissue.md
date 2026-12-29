@@ -2,7 +2,7 @@
 
 Build a TRC-10 token issuance transaction.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/CreateAssetIssueServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/CreateAssetIssueServlet.java`
 - Method: `POST`
 - Contract: `protocol.AssetIssueContract` (`asset_issue_contract.proto`)
 

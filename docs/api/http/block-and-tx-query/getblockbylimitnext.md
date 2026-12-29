@@ -2,7 +2,7 @@
 
 Get the list of blocks in the range `[startNum, endNum)` (endNum is exclusive).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBlockByLimitNextServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBlockByLimitNextServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.BlockLimit`
 - Solidity endpoint: `/walletsolidity/getblockbylimitnext`

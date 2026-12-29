@@ -2,7 +2,7 @@
 
 Get the list of all SR candidates.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ListWitnessesServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ListWitnessesServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.WitnessList`
 - Solidity endpoint: `/walletsolidity/listwitnesses`

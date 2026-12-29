@@ -2,7 +2,7 @@
 
 Withdraw SR block-production rewards or voting account's reward share to balance.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/WithdrawBalanceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/WithdrawBalanceServlet.java`
 - Method: `POST`
 - Contract: `protocol.WithdrawBalanceContract` (`balance_contract.proto`)
 

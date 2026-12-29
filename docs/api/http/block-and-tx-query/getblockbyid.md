@@ -2,7 +2,7 @@
 
 Query a block by block hash.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBlockByIdServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBlockByIdServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.BytesMessage`
 - Solidity endpoint: `/walletsolidity/getblockbyid`

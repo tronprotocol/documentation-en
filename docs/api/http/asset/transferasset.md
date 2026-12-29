@@ -2,7 +2,7 @@
 
 TRC-10 token transfer.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/TransferAssetServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/TransferAssetServlet.java`
 - Method: `POST`
 - Contract: `protocol.TransferAssetContract` (`asset_issue_contract.proto`)
 

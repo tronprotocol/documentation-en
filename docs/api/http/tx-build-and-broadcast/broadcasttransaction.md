@@ -2,7 +2,7 @@
 
 Broadcast a signed transaction.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/BroadcastServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/BroadcastServlet.java`
 - Method: `POST`
 - Response: `api.Return` + `txid`
 

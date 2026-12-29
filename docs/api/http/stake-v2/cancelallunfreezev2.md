@@ -2,7 +2,7 @@
 
 Cancel all pending unfreeze requests on the account; pending portions go back to frozen state, matured portions are auto-withdrawn to balance.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/CancelAllUnfreezeV2Servlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/CancelAllUnfreezeV2Servlet.java`
 - Method: `POST`
 - Contract: `protocol.CancelAllUnfreezeV2Contract`
 

@@ -2,7 +2,7 @@
 
 Paginated query of all SR candidates, sorted by their current vote totals. These totals include vote changes in the current cycle; the results are not restricted to the 27 active SRs or to candidates with `isJobs=true`.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetPaginatedNowWitnessListServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetPaginatedNowWitnessListServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.WitnessList`
 - Solidity endpoint: `/walletsolidity/getpaginatednowwitnesslist`

@@ -2,7 +2,7 @@
 
 Initiate an unfreeze request (Stake 2.0). The waiting period is set by the chain parameter `UNFREEZE_DELAY_DAYS`. After maturity, withdraw via [`/wallet/withdrawexpireunfreeze`](withdrawexpireunfreeze.md).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UnFreezeBalanceV2Servlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UnFreezeBalanceV2Servlet.java`
 - Method: `POST`
 - Contract: `protocol.UnfreezeBalanceV2Contract`
 

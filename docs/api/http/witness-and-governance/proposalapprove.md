@@ -2,7 +2,7 @@
 
 SR votes on a proposal (approve / withdraw approval).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ProposalApproveServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ProposalApproveServlet.java`
 - Method: `POST`
 - Contract: `protocol.ProposalApproveContract`
 

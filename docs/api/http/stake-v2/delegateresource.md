@@ -2,7 +2,7 @@
 
 Delegate already-frozen resources to another account (Stake 2.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/DelegateResourceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/DelegateResourceServlet.java`
 - Method: `POST`
 - Contract: `protocol.DelegateResourceContract`
 

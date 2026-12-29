@@ -2,7 +2,7 @@
 
 Query an account's TRX balance at a specific block (block-anchored).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAccountBalanceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAccountBalanceServlet.java`
 - Method: `POST`
 - Request: `protocol.AccountBalanceRequest` (`balance_contract.proto`)
 - Response: `protocol.AccountBalanceResponse` (`balance_contract.proto`)

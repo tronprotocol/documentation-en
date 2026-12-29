@@ -2,7 +2,7 @@
 
 Query the maximum amount of resource an account can currently delegate (Stake 2.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetCanDelegatedMaxSizeServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetCanDelegatedMaxSizeServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.CanDelegatedMaxSizeResponseMessage`
 - Solidity endpoint: `/walletsolidity/getcandelegatedmaxsize`

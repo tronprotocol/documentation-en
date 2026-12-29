@@ -2,7 +2,7 @@
 
 Query a block by number or hash, optionally returning the full transaction list. Unified replacement for `getnowblock` / `getblockbynum` / `getblockbyid`.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBlockServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBlockServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.BlockReq`
 - Solidity endpoint: `/walletsolidity/getblock`

@@ -4,7 +4,7 @@
 
 Query the list of delegation counterparties for an account, both as lender and receiver (Stake 1.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetDelegatedResourceAccountIndexServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetDelegatedResourceAccountIndexServlet.java`
 - Method: `GET` / `POST`
 - Response: `protocol.DelegatedResourceAccountIndex`
 - Solidity endpoint: `/walletsolidity/getdelegatedresourceaccountindex`

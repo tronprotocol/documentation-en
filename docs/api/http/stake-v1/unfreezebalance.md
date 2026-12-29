@@ -4,7 +4,7 @@
 
 Unfreeze matured Stake 1.0 assets.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UnFreezeBalanceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UnFreezeBalanceServlet.java`
 - Method: `POST`
 - Contract: `protocol.UnfreezeBalanceContract`
 

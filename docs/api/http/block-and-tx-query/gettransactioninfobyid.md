@@ -2,7 +2,7 @@
 
 Query the **execution result** of a transaction by ID (includes receipt, logs, internal transactions, resource consumption).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionInfoByIdServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionInfoByIdServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.BytesMessage`
 - Response: `protocol.TransactionInfo` (`Tron.proto`)

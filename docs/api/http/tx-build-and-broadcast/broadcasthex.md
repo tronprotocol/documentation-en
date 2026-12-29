@@ -2,7 +2,7 @@
 
 Broadcast a signed transaction whose payload is the protobuf-hex encoding of `Transaction`. Smaller body than `/wallet/broadcasttransaction`.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/BroadcastHexServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/BroadcastHexServlet.java`
 - Method: `POST`
 
 ## Request parameters

@@ -2,7 +2,7 @@
 
 Return the array of `TransactionInfo` (execution results) for all transactions in the block, by block number.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionInfoByBlockNumServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionInfoByBlockNumServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.NumberMessage`
 - Response: `api.TransactionInfoList`

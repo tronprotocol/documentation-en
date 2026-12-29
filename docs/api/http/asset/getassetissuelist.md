@@ -2,7 +2,7 @@
 
 Query all TRC-10 tokens on the network.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAssetIssueListServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueListServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.AssetIssueList`
 - Solidity endpoint: `/walletsolidity/getassetissuelist`

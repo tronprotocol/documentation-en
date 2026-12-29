@@ -2,7 +2,7 @@
 
 Query the resource delegation records from→to (Stake 2.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetDelegatedResourceV2Servlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetDelegatedResourceV2Servlet.java`
 - Method: `GET` / `POST`
 - Response: `api.DelegatedResourceList`
 - Solidity endpoint: `/walletsolidity/getdelegatedresourcev2`

@@ -2,7 +2,7 @@
 
 Returns the current latest block.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetNowBlockServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetNowBlockServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getnowblock`
 

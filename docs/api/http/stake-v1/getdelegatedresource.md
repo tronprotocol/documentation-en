@@ -4,7 +4,7 @@
 
 Query all resource delegation records from→to (Stake 1.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetDelegatedResourceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetDelegatedResourceServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.DelegatedResourceList`
 - Solidity endpoint: `/walletsolidity/getdelegatedresource`

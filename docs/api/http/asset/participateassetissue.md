@@ -2,7 +2,7 @@
 
 Participate in a TRC-10 fundraising (buy with TRX).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ParticipateAssetIssueServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ParticipateAssetIssueServlet.java`
 - Method: `POST`
 - Contract: `protocol.ParticipateAssetIssueContract` (`asset_issue_contract.proto`)
 

@@ -2,7 +2,7 @@
 
 Estimate the energy required for a contract call. Requires `vm.estimateEnergy=true` on the node.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/EstimateEnergyServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/EstimateEnergyServlet.java`
 - Method: `POST`
 - Contract: `protocol.TriggerSmartContract`
 - Response: `api.EstimateEnergyMessage`

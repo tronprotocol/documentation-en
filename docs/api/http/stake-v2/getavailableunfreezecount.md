@@ -2,7 +2,7 @@
 
 Query the remaining number of unfreeze requests an account can initiate (Stake 2.0 allows up to 32 in-flight unfreezes per account).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAvailableUnfreezeCountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAvailableUnfreezeCountServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.GetAvailableUnfreezeCountResponseMessage`
 - Solidity endpoint: `/walletsolidity/getavailableunfreezecount`

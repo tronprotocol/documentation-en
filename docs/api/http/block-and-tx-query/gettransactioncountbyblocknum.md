@@ -2,7 +2,7 @@
 
 Returns the number of transactions contained in a given block number.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionCountByBlockNumServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionCountByBlockNumServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.NumberMessage`
 - Solidity endpoint: `/walletsolidity/gettransactioncountbyblocknum`

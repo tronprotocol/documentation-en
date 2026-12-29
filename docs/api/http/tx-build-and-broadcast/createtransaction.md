@@ -2,7 +2,7 @@
 
 Create an unsigned TRX transfer transaction (`TransferContract`).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/TransferServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/TransferServlet.java`
 - Method: `POST`
 - Contract: `protocol.TransferContract` (`balance_contract.proto`)
 

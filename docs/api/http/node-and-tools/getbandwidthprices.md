@@ -2,7 +2,7 @@
 
 Get historical bandwidth unit prices.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBandwidthPricesServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBandwidthPricesServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.PricesResponseMessage`
 - Solidity endpoint: `/walletsolidity/getbandwidthprices`

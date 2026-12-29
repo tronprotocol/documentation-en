@@ -2,7 +2,7 @@
 
 Query account information.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAccountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAccountServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getaccount`
 

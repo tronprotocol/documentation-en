@@ -2,7 +2,7 @@
 
 Clear a contract's ABI (deployer only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ClearABIServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ClearABIServlet.java`
 - Method: `POST`
 - Contract: `protocol.ClearABIContract`
 

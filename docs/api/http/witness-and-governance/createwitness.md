@@ -2,7 +2,7 @@
 
 Apply to become a Super Representative (SR) candidate. The fee is the current chain parameter `getAccountUpgradeCost`, expressed in sun; its default is 9,999,000,000 sun (9999 TRX). Governance proposals can change this fee.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/CreateWitnessServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/CreateWitnessServlet.java`
 - Method: `POST`
 - Contract: `protocol.WitnessCreateContract`
 

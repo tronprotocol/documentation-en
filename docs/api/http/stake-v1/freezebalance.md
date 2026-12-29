@@ -4,7 +4,7 @@
 
 Freeze TRX to obtain bandwidth or energy; can be delegated to others. On nodes with `block.checkFrozenTime=1`, the duration must be exactly 3 days.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/FreezeBalanceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/FreezeBalanceServlet.java`
 - Method: `POST`
 - Contract: `protocol.FreezeBalanceContract` (`balance_contract.proto`)
 

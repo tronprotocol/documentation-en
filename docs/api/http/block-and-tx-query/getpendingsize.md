@@ -2,7 +2,7 @@
 
 Returns the number of transactions in the node's pending pool.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetPendingSizeServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetPendingSizeServlet.java`
 - Method: `GET` / `POST`
 
 ## Request parameters
