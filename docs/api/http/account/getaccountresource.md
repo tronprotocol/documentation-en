@@ -2,7 +2,7 @@
 
 Query an account's bandwidth (Net) + energy + TronPower usage.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAccountResourceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAccountResourceServlet.java`
 - Method: `GET` / `POST`
 
 ## Request parameters

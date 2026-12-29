@@ -2,7 +2,7 @@
 
 Paginated query of proposals.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetPaginatedProposalListServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetPaginatedProposalListServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.ProposalList`
 

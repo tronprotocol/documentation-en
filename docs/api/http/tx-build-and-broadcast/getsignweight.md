@@ -2,7 +2,7 @@
 
 Validate a partially-signed multi-sig transaction; returns the current weight and whether it has reached the threshold.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionSignWeightServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionSignWeightServlet.java`
 - Method: `POST`
 - Response: `api.TransactionSignWeight` (`api.proto`)
 

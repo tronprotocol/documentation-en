@@ -2,7 +2,7 @@
 
 Query all TRC-10 tokens issued by an account.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAssetIssueByAccountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueByAccountServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.AssetIssueList`
 

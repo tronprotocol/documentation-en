@@ -2,7 +2,7 @@
 
 Query the unfreeze amount the account can withdraw at a given timestamp (Stake 2.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetCanWithdrawUnfreezeAmountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetCanWithdrawUnfreezeAmountServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.CanWithdrawUnfreezeAmountResponseMessage`
 - Solidity endpoint: `/walletsolidity/getcanwithdrawunfreezeamount`

@@ -2,7 +2,7 @@
 
 Update an account's owner / witness / active permissions (multi-sig configuration).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/AccountPermissionUpdateServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/AccountPermissionUpdateServlet.java`
 - Method: `POST`
 - Contract: `protocol.AccountPermissionUpdateContract` (`account_contract.proto`)
 

@@ -2,7 +2,7 @@
 
 Vote for Super Representatives (SRs). Each call replaces all current votes from the account.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/VoteWitnessAccountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/VoteWitnessAccountServlet.java`
 - Method: `POST`
 - Contract: `protocol.VoteWitnessContract` (`witness_contract.proto`)
 

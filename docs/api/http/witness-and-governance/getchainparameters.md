@@ -2,7 +2,7 @@
 
 Get the current values of all chain parameters.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetChainParametersServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetChainParametersServlet.java`
 - Method: `GET` / `POST`
 - Response: `protocol.ChainParameters`
 

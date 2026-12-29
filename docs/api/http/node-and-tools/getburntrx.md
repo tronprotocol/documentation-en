@@ -2,7 +2,7 @@
 
 Query the cumulative TRX burned, excluding amounts transferred to the blackhole account.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBurnTrxServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBurnTrxServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getburntrx`
 

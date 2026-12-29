@@ -2,7 +2,7 @@
 
 Unfreeze the issuer's `frozen_supply` portion (issuer-only; only succeeds after the freeze period matures).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UnFreezeAssetServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UnFreezeAssetServlet.java`
 - Method: `POST`
 - Contract: `protocol.UnfreezeAssetContract` (`asset_issue_contract.proto`)
 

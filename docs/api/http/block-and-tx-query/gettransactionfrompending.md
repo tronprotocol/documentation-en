@@ -2,7 +2,7 @@
 
 Fetch a transaction from the pending pool by transaction ID.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionFromPendingServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionFromPendingServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.BytesMessage`
 

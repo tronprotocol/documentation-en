@@ -2,7 +2,7 @@
 
 Build an unsigned transaction that creates a new account. The new account is activated passively: the payer (`owner_address`) covers the activation fee, and the new address (`account_address`) is created.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/CreateAccountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/CreateAccountServlet.java`
 - Method: `POST`
 - Contract: `protocol.AccountCreateContract` (`account_contract.proto`)
 

@@ -2,7 +2,7 @@
 
 Create a chain-parameter proposal (SRs only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ProposalCreateServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ProposalCreateServlet.java`
 - Method: `POST`
 - Contract: `protocol.ProposalCreateContract` (`proposal_contract.proto`)
 

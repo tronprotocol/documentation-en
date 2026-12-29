@@ -2,7 +2,7 @@
 
 Query a transaction by its ID, including its basic execution status in `ret[].contractRet`.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionByIdServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionByIdServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.BytesMessage`
 - Solidity endpoint: `/walletsolidity/gettransactionbyid`

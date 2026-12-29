@@ -2,7 +2,7 @@
 
 Get historical energy unit prices (a new entry is appended after each governance proposal change).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetEnergyPricesServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetEnergyPricesServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.PricesResponseMessage`
 - Solidity endpoint: `/walletsolidity/getenergyprices`

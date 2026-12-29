@@ -2,7 +2,7 @@
 
 Query the SR's current-cycle reward share ratio (brokerage).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBrokerageServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBrokerageServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getBrokerage`
 

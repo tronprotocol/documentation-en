@@ -2,7 +2,7 @@
 
 SR updates its reward share ratio (brokerage).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateBrokerageServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateBrokerageServlet.java`
 - Method: `POST`
 - Contract: `protocol.UpdateBrokerageContract` (`storage_contract.proto`)
 

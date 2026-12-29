@@ -2,7 +2,7 @@
 
 Return the transaction's signing addresses after validating all signatures against the account's current permissions. If validation fails, return an error without an approved-address list.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionApprovedListServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionApprovedListServlet.java`
 - Method: `POST`
 - Response: `api.TransactionApprovedList` (`api.proto`)
 

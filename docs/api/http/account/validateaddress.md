@@ -2,7 +2,7 @@
 
 Validate the format of an address (auto-detects hex / base58check / base64). **Does not query the chain** — only checks encoding + checksum.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ValidateAddressServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ValidateAddressServlet.java`
 - Method: `GET` / `POST`
 
 ## Request parameters

@@ -2,7 +2,7 @@
 
 Get the most recent N blocks.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBlockByLatestNumServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBlockByLatestNumServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.NumberMessage`
 - Solidity endpoint: `/walletsolidity/getblockbylatestnum`

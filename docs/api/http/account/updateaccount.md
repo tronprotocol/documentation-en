@@ -2,7 +2,7 @@
 
 Update an account's name (`account_name`). The field is not unique.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateAccountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateAccountServlet.java`
 - Method: `POST` (`GET` is not implemented)
 - Contract: `protocol.AccountUpdateContract` (`account_contract.proto`)
 

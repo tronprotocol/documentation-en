@@ -2,7 +2,7 @@
 
 Deploy a smart contract. Returns the unsigned deployment transaction.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/DeployContractServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/DeployContractServlet.java`
 - Method: `POST`
 - Contract: `protocol.CreateSmartContract` (`smart_contract.proto`)
 

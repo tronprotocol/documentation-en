@@ -2,7 +2,7 @@
 
 Get contract metadata by contract address. Returns the `SmartContract` itself (including the deploy-time `bytecode`), but **not the runtime code (`runtimecode`) or `contract_state`**. For runtime info, use [`/wallet/getcontractinfo`](getcontractinfo.md).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetContractServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetContractServlet.java`
 - Method: `GET` / `POST`
 - Response: `protocol.SmartContract` (`smart_contract.proto`)
 

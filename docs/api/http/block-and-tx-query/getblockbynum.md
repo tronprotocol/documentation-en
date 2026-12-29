@@ -2,7 +2,7 @@
 
 Query a block by block number.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBlockByNumServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBlockByNumServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.NumberMessage`
 - Solidity endpoint: `/walletsolidity/getblockbynum`

@@ -2,7 +2,7 @@
 
 Withdraw matured unfreeze TRX to balance (Stake 2.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/WithdrawExpireUnfreezeServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/WithdrawExpireUnfreezeServlet.java`
 - Method: `POST`
 - Contract: `protocol.WithdrawExpireUnfreezeContract`
 

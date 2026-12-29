@@ -2,7 +2,7 @@
 
 Update a contract's `origin_energy_limit` (deployer only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateEnergyLimitServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateEnergyLimitServlet.java`
 - Method: `POST`
 - Contract: `protocol.UpdateEnergyLimitContract`
 

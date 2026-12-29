@@ -2,7 +2,7 @@
 
 Cancel a proposal you created (proposer only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ProposalDeleteServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ProposalDeleteServlet.java`
 - Method: `POST`
 - Contract: `protocol.ProposalDeleteContract`
 

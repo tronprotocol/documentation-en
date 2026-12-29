@@ -2,7 +2,7 @@
 
 Query all TRC-10 tokens with a given name.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAssetIssueListByNameServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueListByNameServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.AssetIssueList`
 - Solidity endpoint: `/walletsolidity/getassetissuelistbyname`

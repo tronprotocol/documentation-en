@@ -2,7 +2,7 @@
 
 Update a TRC-10 token's description, URL, and bandwidth limits (issuer-only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateAssetServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateAssetServlet.java`
 - Method: `POST`
 - Contract: `protocol.UpdateAssetContract` (`asset_issue_contract.proto`)
 

@@ -2,7 +2,7 @@
 
 Build an unsigned smart-contract transaction and return its construction status. When the contract's on-chain ABI marks the function as `view` or `pure`, or sets the legacy `constant` flag to `true`, this endpoint executes a constant call and returns its simulation result.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/TriggerSmartContractServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/TriggerSmartContractServlet.java`
 - Method: `POST`
 - Contract: `protocol.TriggerSmartContract`
 - Response: `api.TransactionExtention`

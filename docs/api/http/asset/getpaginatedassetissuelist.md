@@ -2,7 +2,7 @@
 
 Query TRC-10 tokens with pagination.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetPaginatedAssetIssueListServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetPaginatedAssetIssueListServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.AssetIssueList`
 - Solidity endpoint: `/walletsolidity/getpaginatedassetissuelist`

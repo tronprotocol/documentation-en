@@ -2,7 +2,7 @@
 
 Undelegate resources (Stake 2.0) and reclaim the delegated amount.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UnDelegateResourceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UnDelegateResourceServlet.java`
 - Method: `POST`
 - Contract: `protocol.UnDelegateResourceContract`
 

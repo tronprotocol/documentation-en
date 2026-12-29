@@ -2,7 +2,7 @@
 
 Update an SR candidate's URL (candidate only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateWitnessServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateWitnessServlet.java`
 - Method: `POST`
 - Contract: `protocol.WitnessUpdateContract`
 

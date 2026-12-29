@@ -2,7 +2,7 @@
 
 Read-only contract call (does not go on-chain). Used to read view/pure functions or simulate transactions.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/TriggerConstantContractServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/TriggerConstantContractServlet.java`
 - Method: `POST`
 - Contract: `protocol.TriggerSmartContract`
 - Response: `api.TransactionExtention`

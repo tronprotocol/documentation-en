@@ -2,7 +2,7 @@
 
 Query an account's bandwidth (Net) usage. **Deprecated** — prefer [`/wallet/getaccountresource`](getaccountresource.md).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAccountNetServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAccountNetServlet.java`
 - Method: `GET` / `POST`
 
 ## Request parameters

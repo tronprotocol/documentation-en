@@ -2,7 +2,7 @@
 
 Look up a TRC-10 by token id (recommended — token ids are globally unique).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAssetIssueByIdServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueByIdServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getassetissuebyid`
 

@@ -2,7 +2,7 @@
 
 List the peers discovered by this node.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ListNodesServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ListNodesServlet.java`
 - Method: `GET` / `POST`
 - Alias path: `/net/listnodes`
 - Response: `api.NodeList`

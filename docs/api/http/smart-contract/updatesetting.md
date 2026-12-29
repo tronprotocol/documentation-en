@@ -2,7 +2,7 @@
 
 Update a contract's `consume_user_resource_percent` (deployer only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateSettingServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateSettingServlet.java`
 - Method: `POST`
 - Contract: `protocol.UpdateSettingContract`
 

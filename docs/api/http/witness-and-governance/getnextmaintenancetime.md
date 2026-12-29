@@ -2,7 +2,7 @@
 
 Get the start time of the next SR maintenance period.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetNextMaintenanceTimeServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetNextMaintenanceTimeServlet.java`
 - Method: `GET` / `POST`
 
 ## Request parameters

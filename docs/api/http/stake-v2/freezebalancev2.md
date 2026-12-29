@@ -2,7 +2,7 @@
 
 Freeze TRX to obtain bandwidth / energy / TronPower (Stake 2.0). No fixed lock period.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/FreezeBalanceV2Servlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/FreezeBalanceV2Servlet.java`
 - Method: `POST`
 - Contract: `protocol.FreezeBalanceV2Contract` (`balance_contract.proto`)
 
