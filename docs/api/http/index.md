@@ -1,6 +1,6 @@
 # java-tron HTTP API
 
-This directory documents the FullNode HTTP endpoints under `framework/src/main/java/org/tron/core/services/http/`. One markdown file per endpoint, named after the last segment of the URL (e.g. `/wallet/getnodeinfo` → `getnodeinfo.md`).
+This directory documents the FullNode HTTP endpoints (default port `8090`). The servlets are in `framework/src/main/java/org/tron/core/services/http/servlets/`. Each endpoint has a Markdown file named after the last segment of the URL (e.g. `/wallet/getnodeinfo` → `getnodeinfo.md`).
 
 The following categories are intentionally not covered:
 
@@ -12,14 +12,20 @@ The following categories are intentionally not covered:
 
 - **Method**: a few pure-query endpoints accept `GET`, but most POST endpoints only accept `POST` with a JSON body.
 - **GET / POST boundaries**: on endpoints that support both methods, request and error tables identify the applicable method. GET normally reads URL query parameters; POST normally reads a JSON body, except where the endpoint page states that POST reuses query parameters or ignores its body.
+- **Field names**: Use protobuf field names in JSON requests. By default, the node treats numeric aliases (`1` through `9`) as unknown fields. To support older clients, set `node.allowNumericFieldAlias = true` and restart the node.
 - **`visible`**: when `true`, designated address bytes fields use base58check and designated text bytes fields (such as URLs and descriptions) use UTF-8 when valid (invalid UTF-8 bytes remain hex); when `false` (default), those bytes fields use hex. Native protobuf `string` fields, including permission names and the messages in `TransactionApprovedList.Result` / `TransactionSignWeight.Result`, always remain JSON text. See each endpoint for the fields affected.
 - **Builder endpoints** return an unsigned transaction, either directly as `protocol.Transaction` or nested in a `TransactionExtention` response with a separate `result` (for example, `/wallet/triggersmartcontract`). Follow the endpoint response schema, extract the transaction, sign it locally, and broadcast it via [`/wallet/broadcasttransaction`](tx-build-and-broadcast/broadcasttransaction.md) or [`/wallet/broadcasthex`](tx-build-and-broadcast/broadcasthex.md).
-- **`Permission_id`**: optional on builder endpoints; selects which `Permission` to use for multi-sig accounts. The field name is case-sensitive.
+- **`Permission_id`**: optional on builder endpoints; selects which `Permission` to use for multi-sig accounts. The field name is case-sensitive. Supply a signed 32-bit integer or its decimal string representation. Only positive values override the default permission.
 - **Amount unit**: TRC-10 amounts use the issuer-defined precision; every other amount is in sun (1 TRX = 1e6 sun).
 - **`int64_as_string`**: GET requests may add `int64_as_string=true` in the URL query. When enabled, int64 / uint64 fields in protobuf JSON responses are serialized as JSON strings to avoid precision loss in clients such as JavaScript. This flag is honored only for GET requests; POST bodies are not affected.
-- **Request body size**: HTTP request bodies are limited by `node.http.maxMessageSize`. Its default is declared in `common/src/main/resources/reference.conf` (`4194304`, about 4 MiB; `0` rejects every non-empty body) and can be overridden in the node's external configuration file. JSON-RPC has its own independent `node.jsonrpc.maxMessageSize`. See [Node Configuration](../../using_javatron/configuration.md) for configuration loading and override behavior.
-- **JSON request parsing limits**: When parsing JSON requests, the node allows a maximum nesting depth of 20 and at most 100,000 tokens. Requests exceeding either limit fail to parse.
-- **Rate limiting**: per-endpoint HTTP limits are configured in `rate.limiter.http`. The global `rate.limiter.apiNonBlocking` switch controls permit acquisition: `true` rejects immediately when a permit is unavailable; `false` makes QPS and per-IP QPS strategies block while waiting for a token, while `GlobalPreemptibleAdapter` waits at most two seconds for a concurrency permit. A rejected request returns HTTP 200 with `{"Error":"class java.lang.IllegalAccessException : lack of computing resources"}`.
+
+### Request limits
+
+- **Request body size**: `node.http.maxMessageSize` defaults to 4 MiB (4,194,304 bytes). A value of `0` rejects all nonempty bodies. For chunked requests, the node counts bytes as they arrive. JSON-RPC has a separate limit, `node.jsonrpc.maxMessageSize`. See [Node Configuration](../../using_javatron/configuration.md).
+- **JSON**: The maximum nesting depth is 20, with at most 100,000 tokens per request.
+- **Protobuf fields**: Each integer or enum token is limited to 256 characters. Use valid UTF-8 strings and well-formed Unicode escapes.
+- **Form data**: Endpoints that accept `application/x-www-form-urlencoded` allow up to 1,000 key-value pairs, including repeated keys.
+- **Rate limiting**: per-endpoint HTTP limits are configured in `rate.limiter.http`. The global `rate.limiter.apiNonBlocking` switch controls permit acquisition: `true` rejects immediately when a permit is unavailable; `false` makes QPS and per-IP QPS strategies block while waiting for a token, while `GlobalPreemptibleAdapter` waits at most two seconds for a concurrency permit.
 
 !!! warning "XSS security note"
 
@@ -31,11 +37,14 @@ The following categories are intentionally not covered:
 
 ## Error responses
 
-In the vast majority of cases the HTTP status is **200** — business errors are conveyed in the response body, so the client must parse the body to determine success or failure. Known exceptions:
+Most endpoints return **HTTP 200** even when a request fails. Check the response body for the endpoint's error fields, such as `result.message`, or a top-level `Error`.
 
+The shared error handler omits Java exception names from `Error` messages. For example, malformed input can return `INVALID JSON body` or `INVALID form body`. For unexpected failures, the handler returns `{"Error":"internal server error"}`.
+
+- `TRACE` requests return **HTTP 405** with an empty body.
 - When an endpoint is explicitly disabled via `node.disabledApi`, `HttpApiAccessFilter` returns **HTTP 404** with body `{"Error": "this API is unavailable due to config"}`.
-- When a request body exceeds `node.http.maxMessageSize`, the shared HTTP `SizeLimitHandler` may reject it with **HTTP 413** (`Payload Too Large`) before the target servlet handles the request. If the request reaches a servlet and the servlet-side `Util.checkBodySize` check detects the oversized body, the endpoint follows its own error-response format, which for some endpoints is still **HTTP 200** with an error body.
-- When non-blocking rate limiting is enabled and the shared `RateLimiterServlet` cannot acquire a permit, it returns **HTTP 200** with body `{"Error":"class java.lang.IllegalAccessException : lack of computing resources"}` before the target servlet runs. This is a shared-layer error rather than an endpoint business error.
+- The shared HTTP handler rejects oversized requests with **HTTP 413**. If an endpoint detects or handles the size error while reading the body, it can return **HTTP 200** with its own error format.
+- If the rate limiter cannot acquire a permit, the node returns **HTTP 200** with `{"Error":"lack of computing resources"}`.
 - When the node runs in lite fullnode mode and `node.openHistoryQueryWhenLiteFN` is not enabled, `LiteFnQueryHttpFilter` returns **HTTP 200** for ~24 historical-query endpoints (`getblockbynum` / `gettransactionbyid` / `gettransactioninfobyid` / `gettransactioninfobyblocknum` / `getblockbyid` / `getblockbylatestnum` / `getblockbylimitnext` / `gettransactioncountbyblocknum`, etc.) but the body is the bare string `this API is closed because this node is a lite fullnode` (**not JSON**) — a naive `JSON.parse` will throw, so clients must check the prefix as a string first.
 - Network-layer errors produced by the servlet container or a reverse proxy (502, 504, connection refused, etc.) are out of scope for this document.
 

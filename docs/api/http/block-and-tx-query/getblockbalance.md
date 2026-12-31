@@ -2,7 +2,7 @@
 
 Returns the block balance trace, containing transactions with recorded TRX balance-change operations. Transactions without such operations are omitted; match entries by `transaction_identifier`, not by their position in the block's transaction list.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBlockBalanceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBlockBalanceServlet.java`
 - Method: `POST`
 - Request: `protocol.BlockBalanceTrace.BlockIdentifier`
 - Response: `protocol.BlockBalanceTrace` (`balance_contract.proto`)
@@ -72,17 +72,19 @@ Response example (only the first trace entry shown; the actual response contains
 }
 ```
 
-The target block must have a balance trace recorded on this node. `storage.balance.history.lookup = true` (equivalent to launch flag `--history-balance-lookup`) enables trace recording; reads access the stored trace regardless of the current setting. Previously recorded traces remain queryable after recording is disabled, and enabling or re-enabling it does not backfill missing history. A missing trace produces the `ItemNotFoundException` shown below.
+The target block must have a balance trace recorded on this node. `storage.balance.history.lookup = true` (equivalent to launch flag `--history-balance-lookup`) enables trace recording; reads access the stored trace regardless of the current setting. Previously recorded traces remain queryable after recording is disabled, and enabling or re-enabling it does not backfill missing history.
 
 ### Error responses
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| `BlockIdentifier` missing | `{"Error": "class java.lang.IllegalArgumentException : block_identifier null"}` |
-| `number < 0` | `{"Error": "class java.lang.IllegalArgumentException : block_identifier number less than 0"}` |
-| `hash` length is not 32 bytes | `{"Error": "class java.lang.IllegalArgumentException : block_identifier hash length not equals 32"}` |
-| `number` and `hash` do not match | `{"Error": "class java.lang.IllegalArgumentException : number and hash do not match"}` |
-| Block has no balance trace or does not exist | `{"Error": "class org.tron.core.exception.ItemNotFoundException : This block does not exist"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `number < 0` | `{"Error": "block_identifier number less than 0"}` |
+| `hash` is missing or the decoded hash is not 32 bytes long | `{"Error": "block_identifier hash length not equals 32"}` |
+| Block number is missing from the block index | `{"Error": "number: <number> is not found!"}` |
+| `number` and `hash` do not match | `{"Error": "number and hash do not match"}` |
+| No balance trace for this block | `{"Error": "This block does not exist"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

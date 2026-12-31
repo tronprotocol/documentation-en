@@ -2,14 +2,14 @@
 
 Query a block by number or hash, optionally returning the full transaction list. Unified replacement for `getnowblock` / `getblockbynum` / `getblockbyid`.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBlockServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBlockServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.BlockReq`
 - Solidity endpoint: `/walletsolidity/getblock`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
@@ -57,9 +57,11 @@ Returns `{}` if not found.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| POST | Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | `id_or_num` is negative | `{"Error": "num must be non-positive number."}` |
-| GET / POST | `id_or_num` length is not 64 (not a valid block hash length) | `{"Error": "id must be legal block hash."}` |
-| GET / POST | `id_or_num` is hex but parsing fails / hash cannot be resolved to a block number | `{"Error": "id must be legal block hash."}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| POST | Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| GET / POST | `id_or_num` is a negative block number | `{"Error": "num must be non-positive number."}` |
+| GET / POST | A nonempty `id_or_num` is neither an `int64` nor a 64-character hex hash | `{"Error": "id must be legal block hash."}` |
+| GET / POST | The hash encodes a negative height or a height above the chain head | `{"Error": "id must be legal block hash."}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

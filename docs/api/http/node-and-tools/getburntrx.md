@@ -2,7 +2,7 @@
 
 Query the cumulative TRX burned, excluding amounts transferred to the blackhole account.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBurnTrxServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBurnTrxServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getburntrx`
 
@@ -42,5 +42,5 @@ With `?int64_as_string=true` on a GET request:
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Internal node error (failed to read dynamic properties) | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 from the shared handler |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

@@ -2,12 +2,12 @@
 
 Query an account's bandwidth (Net) + energy + TronPower usage.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAccountResourceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAccountResourceServlet.java`
 - Method: `GET` / `POST`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
@@ -70,8 +70,10 @@ Returns `{}` if `address` is missing or the account does not exist.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `address` is not valid hex (`visible=false`) | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : exception decoding Hex string: <details>"}` |
-| GET / POST | `address` is not valid base58check (`visible=true`) | A 34-character value containing non-base58 characters → `{"Error": "class java.lang.IllegalArgumentException : <details>"}`; an empty value, a length other than 34, an invalid address prefix, or a bad checksum makes `Util.getHexAddress` return an empty string, so the lookup returns `{}` |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET / POST | `address` cannot be decoded as hex (`visible=false`) | `{"Error": "internal server error"}` |
+| GET / POST | A 34-character `address` contains an invalid Base58 character (`visible=true`) | `{"Error": "INVALID address"}` |
+| GET / POST | `address` has the wrong length, prefix or checksum (`visible=true`) | `{}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

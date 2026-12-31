@@ -1,8 +1,8 @@
 # /wallet/updateaccount
 
-Update an account's name (`account_name`). The field is not unique.
+Set an account's name (`account_name`). When `getAllowUpdateAccountName` is `0`, account names must be unique and cannot be changed once set.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateAccountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateAccountServlet.java`
 - Method: `POST` (`GET` is not implemented)
 - Contract: `protocol.AccountUpdateContract` (`account_contract.proto`)
 
@@ -11,8 +11,8 @@ Update an account's name (`account_name`). The field is not unique.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_address` | string | Yes | Account address |
-| `account_name` | string | No | New account name (UTF-8 encoded as hex); omitted defaults to an empty value, which the validator permits |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `account_name` | string | No | New account name, encoded as hex when `visible=false` or UTF-8 text when `visible=true`. If omitted, it defaults to an empty value, which the validator permits. |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Format for addresses and text fields |
 
 Example:
@@ -66,11 +66,14 @@ Response example (`txID`, `ref_block_*`, `expiration`, `timestamp`, and `raw_dat
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| `account_name` exceeds 200 bytes | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid accountName"}` |
-| `owner_address` is not a valid 21-byte address | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress"}` |
-| `owner_address` does not exist on chain | `{"Error": "class org.tron.core.exception.ContractValidateException : Account does not exist"}` |
-| Account already has an `account_name` and `AllowUpdateAccountName=0` | `{"Error": "class org.tron.core.exception.ContractValidateException : This account name is already existed"}` |
-| The `account_name` is already taken by another account and `AllowUpdateAccountName=0` | `{"Error": "class org.tron.core.exception.ContractValidateException : This name is existed"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `account_name` exceeds 200 bytes | `{"Error": "Invalid accountName"}` |
+| `owner_address` is not a valid 21-byte address | `{"Error": "Invalid ownerAddress"}` |
+| `owner_address` does not exist on chain | `{"Error": "Account does not exist"}` |
+| Account already has an `account_name` and `AllowUpdateAccountName=0` | `{"Error": "This account name is already existed"}` |
+| The `account_name` is already taken by another account and `AllowUpdateAccountName=0` | `{"Error": "This name is existed"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

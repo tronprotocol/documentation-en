@@ -2,7 +2,7 @@
 
 Query all TRC-10 tokens on the network.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAssetIssueListServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueListServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.AssetIssueList`
 - Solidity endpoint: `/walletsolidity/getassetissuelist`
@@ -58,5 +58,5 @@ Returns `{}` if there are none.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Internal node error (failed to read AssetIssue store) | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 from the shared handler |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

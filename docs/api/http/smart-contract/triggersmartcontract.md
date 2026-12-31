@@ -2,7 +2,7 @@
 
 Build an unsigned smart-contract transaction and return its construction status. When the contract's on-chain ABI marks the function as `view` or `pure`, or sets the legacy `constant` flag to `true`, this endpoint executes a constant call and returns its simulation result.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/TriggerSmartContractServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/TriggerSmartContractServlet.java`
 - Method: `POST`
 - Contract: `protocol.TriggerSmartContract`
 - Response: `api.TransactionExtention`
@@ -20,8 +20,10 @@ Build an unsigned smart-contract transaction and return its construction status.
 | `token_id` | int64 | No | TRC-10 token id sent with the call |
 | `call_token_value` | int64 | No | TRC-10 amount sent with the call |
 | `fee_limit` | int64 | No | Transaction fee limit (sun); omitted defaults to `0` |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Format for addresses and text fields (response includes `result.message`, which is affected by `visible`) |
+
+Send `call_value`, `token_id`, and `call_token_value` as JSON integers. `fee_limit` also accepts a numeric string of up to 64 characters that converts exactly to an `int64`.
 
 Example:
 
@@ -49,7 +51,7 @@ curl --request POST \
 | Field | Type | Description |
 |---|---|---|
 | `transaction` | Transaction | Unsigned transaction |
-| `txid` | string(hex) | Transaction hash |
+| `transaction.txID` | string(hex) | Transaction hash |
 | `constant_result` | repeated bytes(hex) | Populated only when the contract's on-chain ABI marks the function as `view` or `pure`, or sets the legacy `constant` flag to `true`; ordinary state-changing calls are not simulated |
 | `result` | Return | Status |
 | `energy_used` | int64 | Populated only on the constant-call path; not returned for ordinary state-changing calls |
@@ -98,12 +100,15 @@ Response example (real Nile capture):
 
 ### Error responses
 
-This endpoint never writes `{"Error": ...}` after the request reaches the servlet. Servlet-handled exceptions are caught and written into `result.code` / `result.message`; the HTTP body is still a `TransactionExtention`.
+The servlet reports errors in the `result` field of `TransactionExtention`. The table shows decoded messages. The node omits `result.result` when false and encodes `result.message` as hex unless it reads `visible=true`.
 
-Before the request reaches this servlet, shared layers can still return a different shape: `SizeLimitHandler` usually returns HTTP 413 `Payload Too Large` for an oversized body, and a non-blocking rate-limit rejection returns HTTP 200 with `{"Error":"class java.lang.IllegalAccessException : lack of computing resources"}`.
+If the servlet detects an oversized request body, it returns `OTHER_ERROR` in `result.code`. See [Request limits](../index.md#request-limits) for HTTP 413 and rate-limit responses.
 
 | Trigger | `result.result` | `result.code` | `result.message` |
 |---|---|---|---|
+| Malformed JSON body | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : INVALID JSON body` |
+| A `fee_limit` string exceeds 64 characters or cannot be converted exactly to `int64` | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : invalid key [fee_limit]: expect a 64-bit integer` |
+| `Permission_id` fails the 32-bit integer check | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : invalid Permission_id: expect a 32-bit integer` |
 | Empty `owner_address` / `contract_address` (`InvalidParameterException`) | false | `OTHER_ERROR` | `class java.security.InvalidParameterException : owner_address isn't set.` etc. |
 | `contract_address` does not point to an existing smart contract | false | `CONTRACT_VALIDATE_ERROR` | `No contract or not a valid smart contract` |
 | Other (hex parsing, proto merge, etc.) | false | `OTHER_ERROR` | `<exceptionClass> : <message>` (`"` → `'`) |

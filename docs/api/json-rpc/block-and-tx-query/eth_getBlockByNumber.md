@@ -17,7 +17,7 @@ Tag semantics:
 | tag | meaning |
 |---|---|
 | `latest` | Latest block (FullNode port) / latest solidified block (Solidity) |
-| `earliest` | Block 0 (genesis) |
+| `earliest` | Genesis on a FullNode. On a Lite FullNode, the [starting height depends on receipt storage](../index.md#historical-queries). Use `0x0` to request genesis explicitly. |
 | `finalized` | Latest solidified block |
 
 ```bash
@@ -79,3 +79,5 @@ The example below is the real response captured from the Nile testnet curl above
 |---|---|---|
 | `params[0]` is `pending` or `safe` | `-32602` | `TAG pending not supported` or `TAG safe not supported` |
 | `params[0]` is neither a valid non-negative hex/decimal height nor a valid tag | `-32602` | `invalid block number` |
+| `params[0]` is valid and `params[1]` (`fullTransactionObjects`) is `null` | `-32602` | `invalid params` |
+| The requested height is above zero but below the first retained non-genesis height on a Lite FullNode | `4444` | `Pruned history unavailable` |

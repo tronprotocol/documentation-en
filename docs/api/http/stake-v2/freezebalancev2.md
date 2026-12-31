@@ -2,7 +2,7 @@
 
 Freeze TRX to obtain bandwidth / energy / TronPower (Stake 2.0). No fixed lock period.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/FreezeBalanceV2Servlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/FreezeBalanceV2Servlet.java`
 - Method: `POST`
 - Contract: `protocol.FreezeBalanceV2Contract` (`balance_contract.proto`)
 
@@ -11,9 +11,9 @@ Freeze TRX to obtain bandwidth / energy / TronPower (Stake 2.0). No fixed lock p
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_address` | string | Yes | Freezing account address |
-| `frozen_balance` | int64 | Yes | Frozen amount (sun) |
-| `resource` | enum | No | `BANDWIDTH` / `ENERGY` / `TRON_POWER`, default `BANDWIDTH` |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `frozen_balance` | int64 | Yes | Amount in sun, at least 1,000,000 (1 TRX) |
+| `resource` | enum | No | `BANDWIDTH` (default) or `ENERGY`. `TRON_POWER` is also available when the new resource model is enabled. |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -69,15 +69,16 @@ Response example (`txID`, `ref_block_*`, `expiration`, `timestamp`, `raw_data_he
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Proposal #70 `UNFREEZE_DELAY_DAYS` not activated | `{"Error": "class org.tron.core.exception.ContractValidateException : Not support FreezeV2 transaction, need to be opened by the committee"}` |
-| Invalid `owner_address` | `{"Error": "... : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] not exists"}` |
-| `frozen_balance <= 0` | `{"Error": "... : frozenBalance must be positive"}` |
-| `frozen_balance < 1_000_000` (less than 1 TRX) | `{"Error": "... : frozenBalance must be greater than or equal to 1 TRX"}` |
-| `frozen_balance` exceeds account balance | `{"Error": "... : frozenBalance must be less than or equal to accountBalance"}` |
-| `resource = TRON_POWER` but new resource model not enabled | `{"Error": "... : ResourceCode error, valid ResourceCode[BANDWIDTH、ENERGY]"}` |
-| Other invalid `resource` (with new resource model enabled) | `{"Error": "... : ResourceCode error, valid ResourceCode[BANDWIDTH、ENERGY、TRON_POWER]"}` |
-| Other invalid `resource` (without new resource model) | `{"Error": "... : ResourceCode error, valid ResourceCode[BANDWIDTH、ENERGY]"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf decoding fails, including for an unknown `resource` name or number | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Chain parameter #70 (`UNFREEZE_DELAY_DAYS`) is `0` or less | `{"Error": "Not support FreezeV2 transaction, need to be opened by the committee"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] not exists"}` |
+| `frozen_balance <= 0` | `{"Error": "frozenBalance must be positive"}` |
+| `0 < frozen_balance < 1_000_000` | `{"Error": "frozenBalance must be greater than or equal to 1 TRX"}` |
+| `frozen_balance` exceeds account balance | `{"Error": "frozenBalance must be less than or equal to accountBalance"}` |
+| `resource = TRON_POWER` but new resource model not enabled | `{"Error": "ResourceCode error, valid ResourceCode[BANDWIDTH、ENERGY]"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

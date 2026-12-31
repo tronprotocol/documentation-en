@@ -2,7 +2,7 @@
 
 Get the current values of all chain parameters.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetChainParametersServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetChainParametersServlet.java`
 - Method: `GET` / `POST`
 - Response: `protocol.ChainParameters`
 
@@ -27,9 +27,16 @@ curl --request POST \
 
 | Field | Type | Description |
 |---|---|---|
-| `chainParameter` | repeated {key, value} | List of chain-parameter key/value pairs |
+| `chainParameter` | `repeated {key, value}` | Chain parameters. If `value` is omitted, the parameter is `0`. |
 
-The parameter `key` corresponds to the parameter index settable via proposals (e.g., `getMaintenanceTimeInterval`, `getEnergyFee`).
+Each `key` identifies a chain parameter. The table below lists selected parameters and their numeric indices. Use these indices in `parameters[].key` when creating a proposal via [`/wallet/proposalcreate`](proposalcreate.md).
+
+| Index | Response key | Effect |
+|---|---|---|
+| 100 | `getAllowStrictEcdsaValidation` | `0 → 1` enables strict ECDSA validation for block and transaction signatures and for signature recovery in TVM precompiled contracts. [`getsignweight`](../tx-build-and-broadcast/getsignweight.md) and [`getapprovedlist`](../tx-build-and-broadcast/getapprovedlist.md) always use strict validation. |
+| 101 | `getCloseExchange` | `0 → 1` disables Bancor exchange creation, liquidity deposits and swaps. `1 → 2` also disables withdrawals. At level `0`, swaps require `getAllowHardenExchangeCalculation` (index `98`) to be `1`. |
+| 103 | `getAllowTvmVotePowerOptimization` | `0 → 1` updates how the TVM tracks a contract’s existing voting power when `getAllowNewResourceModel` is enabled. |
+| 104 | `getAllowTvmResourceOptimization` | `0 → 1` updates TVM execution time checks, vote validation, and resource accounting. |
 
 Response example (Nile, first 8 entries; the full list depends on the node version):
 
@@ -44,7 +51,6 @@ Response example (Nile, first 8 entries; the full list depends on the node versi
     { "key": "getWitnessPayPerBlock",             "value": 8000000 },
     { "key": "getWitnessStandbyAllowance",        "value": 100000000 },
     { "key": "getCreateNewAccountFeeInSystemContract", "value": 1000000 }
-    /* ... remaining parameters */
   ]
 }
 ```
@@ -53,5 +59,5 @@ Response example (Nile, first 8 entries; the full list depends on the node versi
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Internal node error (failed to read DynamicProperties) | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 from the shared handler |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

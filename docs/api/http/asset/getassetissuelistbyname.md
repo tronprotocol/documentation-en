@@ -2,19 +2,19 @@
 
 Query all TRC-10 tokens with a given name.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAssetIssueListByNameServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueListByNameServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.AssetIssueList`
 - Solidity endpoint: `/walletsolidity/getassetissuelistbyname`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `value` | GET | string | Yes | Token name (UTF-8 encoded as hex) |
-| `value` | POST | string | No | Token name; omitted uses an empty value and normally returns `{}` when `visible=false` |
+| `value` | GET | string | Yes | Token name as UTF-8 hex when `visible=false` or plain text when `visible=true` |
+| `value` | POST | string | No | Same encoding as GET. If omitted, returns `{}` when `visible=false` |
 | `visible` | GET / POST | bool | No | Format for addresses and text fields |
 
 Example:
@@ -77,7 +77,8 @@ Returns `{}` if there is no match.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `value` is not valid hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : exception decoding Hex string: <details>"}` |
-| POST | Request body is not valid JSON (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET / POST | `value` cannot be decoded as hex (`visible=false`) or is missing (`visible=true`) | `{"Error": "internal server error"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

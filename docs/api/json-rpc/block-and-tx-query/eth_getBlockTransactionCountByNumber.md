@@ -21,6 +21,8 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 
 Hex-encoded transaction count. Returns `null` if the block does not exist.
 
+On a Lite FullNode, [`earliest` depends on receipt storage](../index.md#historical-queries). Use `0x0` for the genesis block's transaction count.
+
 The example below is the real response captured from the Nile testnet curl above (block `0x3fe1ca0` has 4 transactions):
 
 ```json
@@ -33,3 +35,4 @@ The example below is the real response captured from the Nile testnet curl above
 |---|---|---|
 | `params[0]` is `pending` or `safe` | `-32602` | `TAG pending not supported` or `TAG safe not supported` |
 | `params[0]` is neither a valid non-negative hex/decimal height nor a valid tag | `-32602` | `invalid block number` |
+| The requested height is above zero but below the first retained non-genesis height on a Lite FullNode | `4444` | `Pruned history unavailable` |

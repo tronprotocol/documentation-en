@@ -2,7 +2,7 @@
 
 Withdraw matured unfreeze TRX to balance (Stake 2.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/WithdrawExpireUnfreezeServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/WithdrawExpireUnfreezeServlet.java`
 - Method: `POST`
 - Contract: `protocol.WithdrawExpireUnfreezeContract`
 
@@ -11,7 +11,7 @@ Withdraw matured unfreeze TRX to balance (Stake 2.0).
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_address` | string | Yes | Account address |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -30,10 +30,10 @@ curl --request POST \
 
 ## Response
 
-Before construction, the validator checks that the account has matured unfreeze entries. The example account has none; the actual Nile response is:
+If the account has no matured TRX to withdraw, the node returns the following error.
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : no unFreeze balance to withdraw "}
+{"Error": "no unFreeze balance to withdraw "}
 ```
 
 When validation passes, returns an unsigned `protocol.Transaction`. Structure outline (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
@@ -67,11 +67,13 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Proposal #70 `UNFREEZE_DELAY_DAYS` not activated | `{"Error": "class org.tron.core.exception.ContractValidateException : Not support WithdrawExpireUnfreeze transaction, need to be opened by the committee"}` |
-| Invalid `owner_address` | `{"Error": "... : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] not exists"}` |
-| No matured withdrawable unfreeze balance | `{"Error": "... : no unFreeze balance to withdraw "}` |
-| Balance accumulation overflow | `{"Error": "... : <ArithmeticException message>"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Chain parameter #70 (`UNFREEZE_DELAY_DAYS`) is `0` or less | `{"Error": "Not support WithdrawExpireUnfreeze transaction, need to be opened by the committee"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] not exists"}` |
+| No matured withdrawable unfreeze balance | `{"Error": "no unFreeze balance to withdraw "}` |
+| Balance accumulation overflow | `{"Error": "<overflow message>"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

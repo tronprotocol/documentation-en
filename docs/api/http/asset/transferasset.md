@@ -2,7 +2,7 @@
 
 TRC-10 token transfer.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/TransferAssetServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/TransferAssetServlet.java`
 - Method: `POST`
 - Contract: `protocol.TransferAssetContract` (`asset_issue_contract.proto`)
 
@@ -15,7 +15,7 @@ TRC-10 token transfer.
 | `asset_name` | string | Yes | Token id (since the `ALLOW_SAME_TOKEN_NAME` proposal, this is the token id as a string, e.g. `1000001`, encoded as UTF-8 hex) |
 | `amount` | int64 | Yes | Amount in the smallest unit |
 | `extra_data` | string | No | Memo; plain text when `visible=true`, hex when `visible=false` |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Format for addresses and text fields |
 
 Example:
@@ -73,17 +73,20 @@ Response example (`asset_name` `31303035343136` decodes to token id `1005416`; `
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress"}` |
-| Invalid `to_address` | `{"Error": "... : Invalid toAddress"}` |
-| `amount <= 0` | `{"Error": "... : Amount must be greater than 0."}` |
-| Transfer to self | `{"Error": "... : Cannot transfer asset to yourself."}` |
-| owner account does not exist | `{"Error": "... : No owner account!"}` |
-| Token does not exist | `{"Error": "... : No asset!"}` |
-| owner has no balance for this token | `{"Error": "... : assetBalance must be greater than 0."}` |
-| owner balance for this token is insufficient | `{"Error": "... : assetBalance is not sufficient."}` |
-| Recipient is a contract address (after proposal #41) | `{"Error": "... : Cannot transfer asset to smartContract."}` |
-| Balance addition overflow | `{"Error": "... : long overflow"}` |
-| Recipient does not exist and owner balance is insufficient for the account-creation fee | `{"Error": "... : Validate TransferAssetActuator error, insufficient fee."}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `extra_data` cannot be decoded as hex when `visible=false` | `{"Error": "internal server error"}` |
+| Invalid `owner_address` | `{"Error": "Invalid ownerAddress"}` |
+| Invalid `to_address` | `{"Error": "Invalid toAddress"}` |
+| `amount <= 0` | `{"Error": "Amount must be greater than 0."}` |
+| Transfer to self | `{"Error": "Cannot transfer asset to yourself."}` |
+| owner account does not exist | `{"Error": "No owner account!"}` |
+| Token does not exist | `{"Error": "No asset!"}` |
+| owner has no balance for this token | `{"Error": "assetBalance must be greater than 0."}` |
+| owner balance for this token is insufficient | `{"Error": "assetBalance is not sufficient."}` |
+| Recipient is a contract address and `ForbidTransferToContract` is enabled | `{"Error": "Cannot transfer asset to smartContract."}` |
+| Recipient's token balance overflows `int64` | `{"Error": "long overflow"}` |
+| Recipient does not exist and owner balance is insufficient for the account-creation fee | `{"Error": "Validate TransferAssetActuator error, insufficient fee."}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

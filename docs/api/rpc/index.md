@@ -14,6 +14,8 @@ The main gRPC port is configured by `node.rpc.port` (default 50051). A FullNode'
 
 The proto definition lives in `protocol/src/main/protos/api/api.proto`.
 
+The `protocol.WalletExtension` service has been removed along with `GetTransactionsFromThis`, `GetTransactionsFromThis2`, `GetTransactionsToThis`, and `GetTransactionsToThis2`.
+
 ## Calling
 
 gRPC identifies `Wallet` and `WalletSolidity` by their protobuf service names. The port depends on the node mode and configuration:
@@ -35,6 +37,11 @@ Each method doc contains:
 - A short description
 - Service support (`Wallet` / `WalletSolidity` / both)
 - The matching protobuf signature
+
+## Request limits
+
+- Malformed protobuf requests, requests with more than 50,000 field occurrences, or requests exceeding 32 levels of nesting (including the root message) return `INVALID_ARGUMENT`.
+- Requests exceeding `node.rpc.maxMessageSize` (default 4 MiB) return `RESOURCE_EXHAUSTED`.
 
 ## Account
 

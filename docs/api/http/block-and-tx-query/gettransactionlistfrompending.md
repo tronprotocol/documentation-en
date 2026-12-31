@@ -2,13 +2,13 @@
 
 Returns the list of all transaction IDs in the pending pool.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionListFromPendingServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionListFromPendingServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.TransactionIdList`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
@@ -38,9 +38,13 @@ Response example:
 }
 ```
 
+An empty pool returns `{}`.
+
 ### Error responses
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Internal node error (failed to read the pending pool) | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

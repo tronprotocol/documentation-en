@@ -2,7 +2,7 @@
 
 Query the **execution result** of a transaction by ID (includes receipt, logs, internal transactions, resource consumption).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionInfoByIdServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionInfoByIdServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.BytesMessage`
 - Response: `protocol.TransactionInfo` (`Tron.proto`)
@@ -10,12 +10,11 @@ Query the **execution result** of a transaction by ID (includes receipt, logs, i
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `value` | GET | string | Yes | Transaction ID hex |
-| `value` | POST | string | No | Transaction ID; omitted uses empty bytes and returns `{}` |
+| `value` | GET / POST | string | No | Transaction ID hex (32 bytes). If omitted, returns `{}` |
 | `visible` | GET / POST | bool | No | Format for addresses and text fields; when `visible=true` the servlet additionally rewrites `log[].address` (EVM 20 bytes) by prepending `0x41` and converting to base58 |
 
 Example:
@@ -108,13 +107,16 @@ Response example (real Nile contract call; full `data` and `internal_transaction
 }
 ```
 
-Returns `{}` if the transaction is not on-chain.
+Returns `{}` if the node has no execution result for the transaction.
 
 ### Error responses
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `value` is not valid hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` (GET); `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}` (POST) |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET | `value` cannot be decoded as hex | `{"Error": "internal server error"}` |
+| POST | `value` cannot be decoded as hex | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| POST | Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

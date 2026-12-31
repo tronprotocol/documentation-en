@@ -1,8 +1,8 @@
 # /wallet/proposalcreate
 
-Create a chain-parameter proposal (SRs only).
+A registered SR candidate can propose changes to chain parameters.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ProposalCreateServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ProposalCreateServlet.java`
 - Method: `POST`
 - Contract: `protocol.ProposalCreateContract` (`proposal_contract.proto`)
 
@@ -10,14 +10,16 @@ Create a chain-parameter proposal (SRs only).
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `owner_address` | string | Yes | SR address |
+| `owner_address` | string | Yes | Address of a registered SR candidate |
 | `parameters` | array<{key, value}> | Yes | Proposal parameter entries; `key` is the parameter index, `value` is the target value |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Proposal entries use numeric chain-parameter indices as `key` values. The [`/wallet/getchainparameters`](getchainparameters.md) response uses string parameter names instead; for example, proposal parameter `20` corresponds to `getAllowMultiSign` in the query response.
 
-> Note: the servlet uses `JsonFormat` to parse protobuf; `parameters` must be in array form `[{"key":N,"value":V}]`. With map form `{"<N>": V}` all keys are parsed as 0, triggering the range check on parameter 0.
+Once the network supports parameter `101` (`CLOSE_EXCHANGE`), proposals can raise `getCloseExchange` only one level at a time (`0 → 1 → 2`). A proposal may combine `101` with other valid parameters. If `getCloseExchange` is already `1` or `2`, new proposals cannot set `12` (`EXCHANGE_CREATE_FEE`) or `98` (`ALLOW_HARDEN_EXCHANGE_CALCULATION`).
+
+> Send `parameters` as an array of `{"key": N, "value": V}` entries. A map such as `{"20": 1}` leaves the entry’s key and value at `0` and fails validation for parameter `0`.
 
 Example (proposal that sets parameter 20 `getAllowMultiSign` to 1):
 
@@ -74,11 +76,13 @@ Response example (`txID`, `ref_block_*`, `expiration`, `timestamp`, `raw_data_he
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] not exists"}` |
-| owner is not an SR | `{"Error": "... : Witness[<address>] not exists"}` |
-| `parameters` is empty | `{"Error": "... : This proposal has no parameter."}` |
-| Invalid parameter key/value (index out of range, value out of bounds, prerequisites not met, etc.) | `{"Error": "... : <ProposalUtil validation message>"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] not exists"}` |
+| `owner_address` is not registered as an SR candidate | `{"Error": "Witness[<address>] not exists"}` |
+| `parameters` is empty | `{"Error": "This proposal has no parameter."}` |
+| Other invalid parameter or unmet prerequisite | `{"Error": "<validation message>"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

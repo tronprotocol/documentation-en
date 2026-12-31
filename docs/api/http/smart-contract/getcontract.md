@@ -2,13 +2,13 @@
 
 Get contract metadata by contract address. Returns the `SmartContract` itself (including the deploy-time `bytecode`), but **not the runtime code (`runtimecode`) or `contract_state`**. For runtime info, use [`/wallet/getcontractinfo`](getcontractinfo.md).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetContractServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetContractServlet.java`
 - Method: `GET` / `POST`
 - Response: `protocol.SmartContract` (`smart_contract.proto`)
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
@@ -76,8 +76,10 @@ Returns `{}` if not found.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `value` is not valid base58check (`visible=true`) | Non-base58 characters throw `{"Error": "class java.lang.IllegalArgumentException : <details>"}` only when the input is exactly 34 characters long. Incorrect input length, bad checksum, or an invalid decoded address causes `Util.getHexAddress` to return an empty hex string, so no contract is found and `{}` is returned. |
-| GET / POST | `value` is not valid hex (`visible=false`) | `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <details>"}` |
-| POST | Request body is not valid JSON (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET / POST | `visible=true` and a 34-character `value` contains a non-Base58 character | `{"Error": "INVALID address"}` |
+| GET / POST | `visible=true` and `value` has the wrong length, a bad checksum, or an invalid decoded address | `{}` |
+| GET / POST | `value` cannot be decoded as hex (`visible=false`) | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

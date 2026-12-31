@@ -39,6 +39,6 @@ The example below is the real response captured from a Nile testnet call:
 
 | Trigger | Code | message |
 |---|---|---|
-| Block 0 cannot be loaded | `-32001` | The underlying exception message |
+| Block 0 cannot be loaded | `-32001` | `Chain identity unavailable` |
 
-The implementation wraps a failure to load block 0 in `JsonRpcInternalException`, but the `eth_chainId` interface declaration does not define a matching `@JsonRpcErrors` entry. The java-tron resolver therefore returns no mapping, and jsonrpc4j uses its `ERROR_NOT_HANDLED` fallback (`-32001`). The response `error.message` comes from the underlying exception and is not the fixed string `JsonRpcInternalException`.
+`error.data` is the string `"{}"`. The response omits the underlying exception details.

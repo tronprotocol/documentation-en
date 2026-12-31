@@ -2,7 +2,7 @@
 
 Undelegate resources (Stake 2.0) and reclaim the delegated amount.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UnDelegateResourceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UnDelegateResourceServlet.java`
 - Method: `POST`
 - Contract: `protocol.UnDelegateResourceContract`
 
@@ -12,9 +12,9 @@ Undelegate resources (Stake 2.0) and reclaim the delegated amount.
 |---|---|---|---|
 | `owner_address` | string | Yes | Delegator address |
 | `receiver_address` | string | Yes | Receiver address |
-| `balance` | int64 | Yes | Frozen amount to undelegate (sun) |
+| `balance` | int64 | Yes | Positive amount in sun, up to the unlocked balance for this resource |
 | `resource` | enum | No | `BANDWIDTH` / `ENERGY` |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -36,10 +36,10 @@ curl --request POST \
 
 ## Response
 
-Before construction, the validator checks that there is enough undelegatable delegation between (owner, receiver) under the given `resource`. The example account has no ENERGY delegation to that receiver; the actual Nile response is:
+If the owner has no Stake 2.0 delegation to the receiver, the node returns the following error.
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : delegated Resource does not exist"}
+{"Error": "delegated Resource does not exist"}
 ```
 
 When validation passes, returns an unsigned `protocol.Transaction`. Structure outline (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
@@ -76,17 +76,20 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Chain has not enabled resource delegation | `{"Error": "class org.tron.core.exception.ContractValidateException : No support for resource delegate"}` |
-| Proposal #70 `UNFREEZE_DELAY_DAYS` not activated | `{"Error": "... : Not support unDelegate resource transaction, need to be opened by the committee"}` |
-| Invalid `owner_address` | `{"Error": "... : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] does not exist"}` |
-| Invalid `receiver_address` | `{"Error": "... : Invalid receiverAddress"}` |
-| `receiver_address == owner_address` | `{"Error": "... : receiverAddress must not be the same as ownerAddress"}` |
-| No delegation between (owner, receiver) | `{"Error": "... : delegated Resource does not exist"}` |
-| `balance <= 0` | `{"Error": "... : unDelegateBalance must be more than 0 TRX"}` |
-| Insufficient undelegatable BANDWIDTH (locked-not-yet-matured portion does not count) | `{"Error": "... : insufficient delegatedFrozenBalance(BANDWIDTH), request=<n>, unlock_balance=<m>"}` |
-| Insufficient undelegatable ENERGY | `{"Error": "... : insufficient delegateFrozenBalance(Energy), request=<n>, unlock_balance=<m>"}` |
-| Invalid `resource` | `{"Error": "... : ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf decoding fails, including for an unknown `resource` name or number | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Chain has not enabled resource delegation | `{"Error": "No support for resource delegate"}` |
+| Chain parameter #70 (`UNFREEZE_DELAY_DAYS`) is `0` or less | `{"Error": "Not support unDelegate resource transaction, need to be opened by the committee"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] does not exist"}` |
+| Decoded `receiver_address` is invalid | `{"Error": "Invalid receiverAddress"}` |
+| `receiver_address == owner_address` | `{"Error": "receiverAddress must not be the same as ownerAddress"}` |
+| No Stake 2.0 delegation from the owner to the receiver | `{"Error": "delegated Resource does not exist"}` |
+| `balance <= 0` | `{"Error": "unDelegateBalance must be more than 0 TRX"}` |
+| Insufficient unlocked Bandwidth | `{"Error": "insufficient delegatedFrozenBalance(BANDWIDTH), request=<n>, unlock_balance=<m>"}` |
+| Insufficient unlocked Energy | `{"Error": "insufficient delegateFrozenBalance(Energy), request=<n>, unlock_balance=<m>"}` |
+| `resource = TRON_POWER` | `{"Error": "ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

@@ -2,19 +2,19 @@
 
 Get the most recent N blocks.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetBlockByLatestNumServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetBlockByLatestNumServlet.java`
 - Method: `GET` / `POST`
 - Request: `api.NumberMessage`
 - Solidity endpoint: `/walletsolidity/getblockbylatestnum`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `num` | GET | int64 | Yes | How many recent blocks to fetch; must satisfy `0 < num < 100`; omission reaches `Long.parseLong(null)` and fails |
-| `num` | POST | int64 | No | How many recent blocks to fetch; must satisfy `0 < num < 100`; Protobuf default `0` returns `{}` |
+| `num` | GET | int64 | Yes | Number of recent blocks to fetch (1–99) |
+| `num` | POST | int64 | No | Number of recent blocks to fetch (1–99). Defaults to `0`, which returns `{}` |
 | `visible` | GET / POST | bool | No | Format for addresses and text fields |
 
 Example:
@@ -65,7 +65,10 @@ Response example (the latest 2 Nile blocks, `transactions` body omitted):
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET | `num` is not numeric (GET) | `{"Error": "class java.lang.NumberFormatException : <message>"}` |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET | `num` is missing or is not a valid `int64` | `{"Error": "internal server error"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| POST | Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| GET / POST | `num` is a valid `int64` outside 1–99 | `{}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

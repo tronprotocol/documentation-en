@@ -2,7 +2,7 @@
 
 Unfreeze the issuer's `frozen_supply` portion (issuer-only; only succeeds after the freeze period matures).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UnFreezeAssetServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UnFreezeAssetServlet.java`
 - Method: `POST`
 - Contract: `protocol.UnfreezeAssetContract` (`asset_issue_contract.proto`)
 
@@ -11,7 +11,7 @@ Unfreeze the issuer's `frozen_supply` portion (issuer-only; only succeeds after 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_address` | string | Yes | TRC-10 issuer address |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -63,11 +63,14 @@ Response example (`txID`, `ref_block_*`, `expiration`, `timestamp`, and `raw_dat
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] does not exist"}` |
-| No frozen supply (`frozen_supply` is empty) | `{"Error": "... : no frozen supply balance"}` |
-| Account has never issued a token | `{"Error": "... : this account has not issued any asset"}` |
-| Nothing has matured | `{"Error": "... : It's not time to unfreeze asset supply"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Invalid `owner_address` | `{"Error": "Invalid address"}` |
+| owner account does not exist | `{"Error": "Account[<address>] does not exist"}` |
+| No frozen supply (`frozen_supply` is empty) | `{"Error": "no frozen supply balance"}` |
+| Frozen supply exists, but the issued token's name or ID is missing | `{"Error": "this account has not issued any asset"}` |
+| Nothing has matured | `{"Error": "It's not time to unfreeze asset supply"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

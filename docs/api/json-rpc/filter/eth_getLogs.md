@@ -21,6 +21,8 @@ Query event logs by criteria.
 | `topics` | array | null | Up to 4 slots; each slot can be a single topic, `null`, or an array of topics (OR semantics); slots are AND-combined |
 | `blockHash` | string | null | If specified, equivalent to `fromBlock = toBlock = that block height` (EIP-234); mutually exclusive with `fromBlock` / `toBlock` |
 
+The node checks the range start or the height of a resolved `blockHash` against its receipt history. Only queries limited to genesis (`fromBlock = toBlock = 0x0` or the genesis hash) are exempt. See [Historical queries](../index.md#historical-queries) for how the node selects `earliest`.
+
 ```bash
 # Example: list all logs in block 0x3fe1ca0 produced by contract 0x9ff8fc48...
 curl -X POST https://nile.trongrid.io/jsonrpc \
@@ -81,10 +83,13 @@ The example below is the real response captured from the Nile testnet curl above
 
 > The log `data` is actually 288 bytes; only the head and tail are kept here for brevity. Other fields are the node's real return values.
 
+If address or topic filters miss historical logs, [Toolkit `db backfill-bloom`](../../../using_javatron/toolkit.md#backfill-bloom) can rebuild missing `section-bloom` indexes from retained receipts. It cannot restore missing receipts.
+
 ### Error responses
 
 | Trigger | Code | message |
 |---|---|---|
+| `FilterRequest` (`params[0]`) is `null` | `-32602` | `invalid filter request` |
 | `fromBlock` / `toBlock` is `pending` or `safe` | `-32602` | `TAG pending not supported` or `TAG safe not supported` |
 | `blockHash` is given together with `fromBlock` / `toBlock` | `-32602` | `cannot specify both BlockHash and FromBlock/ToBlock, choose one or the other` |
 | `blockHash` does not match the strict `(0x)?[0-9a-fA-F]{64}` hash rule | `-32602` | `invalid hash value` |
@@ -96,4 +101,5 @@ The example below is the real response captured from the Nile testnet curl above
 | A `topics` slot is an array with > `maxSubTopics` entries (default 1000) | `-32602` | `exceed max topics: <N>` |
 | A `topics` element or `address` is not valid hex | `-32602` | `invalid topic(s): <value>` / `invalid address at index <i>: <value>` etc. |
 | Hit count exceeds the limit | `-32005` | passes through `JsonRpcTooManyResultException` message |
-| Node is a lite fullnode and the queried block has been pruned | `-32000` | passes through `BadItemException` / `ItemNotFoundException` message |
+| Except for genesis-only queries, the range starts before the first available receipts on a Lite FullNode, or `storage.transHistory.switch` is `"off"` on either node type | `4444` | `Pruned history unavailable` |
+| Asynchronous log query fails or is interrupted | `-32000` | `Internal error` |

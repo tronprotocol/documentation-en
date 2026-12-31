@@ -2,7 +2,7 @@
 
 Update an SR candidate's URL (candidate only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateWitnessServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateWitnessServlet.java`
 - Method: `POST`
 - Contract: `protocol.WitnessUpdateContract`
 
@@ -11,8 +11,8 @@ Update an SR candidate's URL (candidate only).
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_address` | string | Yes | Candidate address |
-| `update_url` | string | Yes | New URL (hex UTF-8) |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `update_url` | string | Yes | New URL (1–256 bytes). Use hex-encoded UTF-8 by default or plain text with `visible=true`. |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Format of address / text fields |
 
 Example:
@@ -66,10 +66,13 @@ Response example (`txID`, `ref_block_*`, `expiration`, `timestamp`, `raw_data_he
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : account does not exist"}` |
-| Invalid `update_url` (empty or too long) | `{"Error": "... : Invalid url"}` |
-| Address is not an SR candidate | `{"Error": "... : Witness does not exist"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "account does not exist"}` |
+| Invalid `update_url` (empty or too long) | `{"Error": "Invalid url"}` |
+| Address is not an SR candidate | `{"Error": "Witness does not exist"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

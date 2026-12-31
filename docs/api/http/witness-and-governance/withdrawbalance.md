@@ -1,8 +1,8 @@
 # /wallet/withdrawbalance
 
-Withdraw SR block-production rewards or voting account's reward share to balance.
+Build an unsigned transaction to withdraw accumulated rewards to the account balance.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/WithdrawBalanceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/WithdrawBalanceServlet.java`
 - Method: `POST`
 - Contract: `protocol.WithdrawBalanceContract` (`balance_contract.proto`)
 
@@ -10,8 +10,8 @@ Withdraw SR block-production rewards or voting account's reward share to balance
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `owner_address` | string | Yes | Claiming account address (SR or voter) |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `owner_address` | string | Yes | Claiming account address (SR, SR partner, or voter) |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -63,12 +63,14 @@ Response example (`txID`, `ref_block_*`, `expiration`, `timestamp`, `raw_data_he
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] not exists"}` |
-| owner is a genesis SR (Guard Representative) | `{"Error": "... : Account[<address>] is a guard representative and is not allowed to withdraw Balance"}` |
-| Less than 24 hours since last withdrawal | `{"Error": "... : The last withdraw time is <ts>, less than 24 hours"}` |
-| No reward to withdraw | `{"Error": "... : witnessAccount does not have any reward"}` |
-| Balance accumulation overflow | `{"Error": "... : <ArithmeticException message>"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] not exists"}` |
+| Owner is a genesis SR (Guard Representative) | `{"Error": "Account[<address>] is a guard representative and is not allowed to withdraw Balance"}` |
+| Less than 24 hours since last withdrawal | `{"Error": "The last withdraw time is <ts>, less than 24 hours"}` |
+| No reward to withdraw | `{"Error": "witnessAccount does not have any reward"}` |
+| Balance accumulation overflow | `{"Error": "<overflow message>"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

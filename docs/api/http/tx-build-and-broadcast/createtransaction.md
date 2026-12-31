@@ -2,7 +2,7 @@
 
 Create an unsigned TRX transfer transaction (`TransferContract`).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/TransferServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/TransferServlet.java`
 - Method: `POST`
 - Contract: `protocol.TransferContract` (`balance_contract.proto`)
 
@@ -13,7 +13,7 @@ Create an unsigned TRX transfer transaction (`TransferContract`).
 | `owner_address` | string | Yes | Sender address |
 | `to_address` | string | Yes | Recipient address |
 | `amount` | int64 | Yes | Amount in sun (1 TRX = 1e6 sun) |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `extra_data` | string | No | Written into `raw_data.data`; plain text when `visible=true`, hex when `visible=false` |
 | `visible` | bool | No | Address format |
 
@@ -70,16 +70,18 @@ Returns an unsigned `protocol.Transaction` (with `txID`, `raw_data`, `raw_data_h
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| Field type mismatch / address decode failure | `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| `extra_data` is not valid hex when `visible=false` | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` (`Util.setTransactionExtraData` calls `ByteArray.fromHexString` directly, bypassing `JsonFormat`) |
-| `owner_address` is not a valid 21-byte address | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress!"}` |
-| `to_address` is not a valid 21-byte address | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid toAddress!"}` |
-| `to_address == owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Cannot transfer TRX to yourself."}` |
-| `owner_address` does not exist on chain | `{"Error": "class org.tron.core.exception.ContractValidateException : Validate TransferContract error, no OwnerAccount."}` |
-| `amount <= 0` | `{"Error": "class org.tron.core.exception.ContractValidateException : Amount must be greater than 0."}` |
-| `to_address` is a contract and the `ForbidTransferToContract` proposal is enabled | `{"Error": "class org.tron.core.exception.ContractValidateException : Cannot transfer TRX to a smartContract."}` |
-| `to_address` is a v1 contract and the `AllowTvmCompatibleEvm` proposal is enabled | `{"Error": "class org.tron.core.exception.ContractValidateException : Cannot transfer TRX to a smartContract which version is one. Instead please use TriggerSmartContract "}` |
-| Insufficient balance for `amount + fee` (when the receiver is a new account, `fee` includes the account creation fee set by the chain parameter `getCreateNewAccountFeeInSystemContract`, in sun) | `{"Error": "class org.tron.core.exception.ContractValidateException : Validate TransferContract error, balance is not sufficient."}` |
-| `amount + fee` or recipient balance overflows `long` | `{"Error": "class org.tron.core.exception.ContractValidateException : <ArithmeticException message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON or a non-object JSON value | `{"Error": "INVALID JSON body"}` |
+| Field type mismatch or address decoding failure | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `extra_data` cannot be decoded as hex when `visible=false` | `{"Error": "internal server error"}` |
+| Decoded `owner_address` is not a valid 21-byte address | `{"Error": "Invalid ownerAddress!"}` |
+| Decoded `to_address` is not a valid 21-byte address | `{"Error": "Invalid toAddress!"}` |
+| `to_address == owner_address` | `{"Error": "Cannot transfer TRX to yourself."}` |
+| `owner_address` does not exist on chain | `{"Error": "Validate TransferContract error, no OwnerAccount."}` |
+| `amount <= 0` | `{"Error": "Amount must be greater than 0."}` |
+| `to_address` is a contract and the `ForbidTransferToContract` proposal is enabled | `{"Error": "Cannot transfer TRX to a smartContract."}` |
+| `to_address` is a v1 contract, `AllowTvmCompatibleEvm` is enabled, and `ForbidTransferToContract` is disabled | `{"Error": "Cannot transfer TRX to a smartContract which version is one. Instead please use TriggerSmartContract "}` |
+| Insufficient balance for `amount + fee` (when the receiver is a new account, `fee` includes the account creation fee set by the chain parameter `getCreateNewAccountFeeInSystemContract`, in sun) | `{"Error": "Validate TransferContract error, balance is not sufficient."}` |
+| `amount + fee` or the recipient's new balance overflows `int64` | `{"Error": "long overflow"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

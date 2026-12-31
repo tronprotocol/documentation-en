@@ -2,14 +2,14 @@
 
 Get the list of all SR candidates.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ListWitnessesServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ListWitnessesServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.WitnessList`
 - Solidity endpoint: `/walletsolidity/listwitnesses`
 
 ## Request parameters
 
-Both GET and POST read these fields from URL query parameters; the servlet does not parse the POST body.
+For both GET and POST, pass `visible` in the URL query. The servlet does not parse a JSON request body.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ curl --request POST \
 | Field | Type | Description |
 |---|---|---|
 | `address` | string | Candidate address |
-| `voteCount` | int64 | Current vote count |
+| `voteCount` | int64 | Stored vote count. For totals that include vote changes in the current cycle, use [`/wallet/getpaginatednowwitnesslist`](getpaginatednowwitnesslist.md). |
 | `pubKey` | string(hex) | Public key |
 | `url` | string | Candidate URL |
 | `totalProduced` | int64 | Cumulative blocks produced |
@@ -42,7 +42,7 @@ curl --request POST \
 | `latestSlotNum` | int64 | Latest slot |
 | `isJobs` | bool | Whether currently an active SR (top 27) |
 
-Response example (Nile has 800+ candidates, only the first one is shown; `voteCount`, `latestBlockNum`, `latestSlotNum` change over time):
+Response example (Nile, one candidate shown):
 
 ```json
 {
@@ -57,7 +57,6 @@ Response example (Nile has 800+ candidates, only the first one is shown; `voteCo
       "latestSlotNum": 592482103,
       "isJobs": true
     }
-    /* ... other candidates */
   ]
 }
 ```
@@ -66,5 +65,5 @@ Response example (Nile has 800+ candidates, only the first one is shown; `voteCo
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Internal node error (failed to read Witness storage) | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 from the shared handler |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

@@ -4,19 +4,18 @@
 
 Query the list of delegation counterparties for an account, both as lender and receiver (Stake 1.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetDelegatedResourceAccountIndexServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetDelegatedResourceAccountIndexServlet.java`
 - Method: `GET` / `POST`
 - Response: `protocol.DelegatedResourceAccountIndex`
 - Solidity endpoint: `/walletsolidity/getdelegatedresourceaccountindex`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form. If `value` is omitted, the query returns `{}`.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `value` | GET | string | Yes | Account address to query |
-| `value` | POST | string | No | Account address; omitted uses empty bytes and returns the default empty result |
+| `value` | GET / POST | string | No | Account address to query |
 | `visible` | GET / POST | bool | No | Address format |
 
 Example:
@@ -63,8 +62,12 @@ For any 21-byte query address, the response still includes `account` even when n
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `value` is not valid base58check (`visible=true`) | Non-base58 characters cause `{"Error": "class java.lang.IllegalArgumentException : <details>"}` only when the input is exactly 34 characters long. Incorrect input length, bad checksum, or an invalid decoded address causes `Util.getHexAddress` to return an empty hex string. The resulting decoded address fails the 21-byte length check, returning `{}` (GET and POST behave identically; POST converts base58 → hex before merge) |
-| GET / POST | `value` is not valid hex (`visible=false`) | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` (GET); `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}` (POST) |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET / POST | `visible=true` and a 34-character address contains an invalid Base58 character | `{"Error": "INVALID address"}` |
+| GET / POST | `visible=true` and the address has an invalid length, checksum or decoded prefix | `{}` |
+| GET | `visible=false` and the address cannot be decoded as hex | `{"Error": "internal server error"}` |
+| POST | `visible=false` and the address cannot be decoded as hex | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | Other protobuf field decoding error | `{"Error": "<decoder message>"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

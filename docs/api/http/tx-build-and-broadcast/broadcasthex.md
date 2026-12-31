@@ -2,14 +2,14 @@
 
 Broadcast a signed transaction whose payload is the protobuf-hex encoding of `Transaction`. Smaller body than `/wallet/broadcasttransaction`.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/BroadcastHexServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/BroadcastHexServlet.java`
 - Method: `POST`
 
 ## Request parameters
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `transaction` | string | Yes | Hex of the protobuf serialization of a complete `protocol.Transaction`. Each embedded signature must be `65`–`68` bytes; otherwise broadcast returns `SIGERROR` |
+| `transaction` | string | Yes | Hex of the protobuf serialization of a complete `protocol.Transaction`. After decoding, `raw_data.contract` must contain exactly one contract and `raw_data.auths` must be empty. Each signature must be `65`–`68` bytes or broadcast returns `SIGERROR` |
 
 Example:
 
@@ -33,7 +33,7 @@ curl --request POST \
 | `code` | string | Same as `broadcasttransaction`, but emitted directly as the enum name |
 | `message` | string | Failure reason (UTF-8) |
 | `transaction` | string | The parsed Transaction JSON in **string form** (the servlet forces `visible=true` and calls `JsonFormat.printToString`, then puts the string into the response; clients need to JSON-parse this field again) |
-| `txid` | string | Transaction hash |
+| `txid` | string | Transaction hash, even when broadcast rejects a decoded transaction with multiple contracts |
 
 Response example:
 
@@ -49,16 +49,16 @@ Response example:
 
 ### Error responses
 
-Business-level errors (`SIGERROR` / `DUP_TRANSACTION_ERROR` / `TAPOS_ERROR`, etc.) are returned in the `result/code/message` shape; `code` values match [`/wallet/broadcasttransaction`](broadcasttransaction.md).
+Both this endpoint and [`/wallet/broadcasttransaction`](broadcasttransaction.md) apply the same transaction pool admission rules. Business-level errors such as `SIGERROR`, `DUP_TRANSACTION_ERROR` and `TAPOS_ERROR` use `result`, `code` and `message`.
 
-Invalid hex and protobuf-deserialization errors take the `Util.processError` path. A missing or null `transaction` is parsed as an empty transaction; if earlier broadcast checks pass, the node returns `CONTRACT_VALIDATE_ERROR` with the message `Contract validate error : No contract!`. The servlet does not have its own `Util.checkBodySize` branch, but the shared HTTP `SizeLimitHandler` can still reject oversized request bodies.
+The node checks the decoded bytes before parsing the transaction.
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| `transaction` field missing or null | If earlier broadcast checks pass, business-level response `{"result": false, "code": "CONTRACT_VALIDATE_ERROR", "message": "Contract validate error : No contract!", "transaction": "{}", "txid": "<SHA256 of empty raw_data>"}` (`getString` returns null → `ByteArray.fromHexString(null)` returns empty array → `Transaction.parseFrom` returns empty Transaction → rejected by the node) |
-| `transaction` is not a string (array/object/number) | Unsupported input shape. `getString` coerces scalars to text and serializes arrays/objects; invalid hex produces `DecoderException`, hex-valid but invalid protobuf produces `InvalidProtocolBufferException`, and protobuf-valid content proceeds to broadcast. For example, numeric `10` becomes hex `10` and fails protobuf parsing |
-| `transaction` is not valid hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` |
-| `transaction` is not valid protobuf | `{"Error": "class com.google.protobuf.InvalidProtocolBufferException : <message>"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| `transaction` is missing, `null`, or `""` | The node decodes an empty transaction. If earlier broadcast checks pass, it returns `CONTRACT_VALIDATE_ERROR` with the message `Contract validate error : No contract!`. |
+| `transaction` is not a string | The node converts the value to text before hex decoding. The same decoding and admission checks apply |
+| `transaction` cannot be decoded as hex | `{"Error": "internal server error"}` |
+| The protobuf admission check fails, for example due to malformed data or more than 50,000 field occurrences | `{"Error": "transaction rejected by admission check"}` |
+| Protobuf parsing fails after the admission check, or an unexpected server error occurs | `{"Error": "internal server error"}` |

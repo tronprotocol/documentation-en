@@ -2,17 +2,18 @@
 
 Query a proposal by ID.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetProposalByIdServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetProposalByIdServlet.java`
 - Method: `GET` / `POST`
 - Response: `protocol.Proposal` (`Tron.proto`)
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `id` | GET / POST | int64 | Yes | Proposal ID |
+| `id` | GET | int64 | Yes | Proposal ID in decimal notation |
+| `id` | POST | int64 | Yes | Proposal ID as a number or numeric string. The numeric text is limited to 64 characters and must convert exactly to an int64. |
 | `visible` | GET / POST | bool | No | Address format |
 
 Example:
@@ -34,11 +35,11 @@ curl --request POST \
 |---|---|---|
 | `proposal_id` | int64 | Proposal ID |
 | `proposer_address` | string | Proposer address |
-| `parameters` | map<int64, int64> | Parameter entries |
+| `parameters` | `map<int64, int64>` | Array of `key` and `value` pairs |
 | `expiration_time` | int64 | Expiration time (millisecond timestamp) |
 | `create_time` | int64 | Creation time (millisecond timestamp) |
 | `approvals` | repeated string | Addresses of SRs that approved |
-| `state` | enum | `PENDING` / `DISAPPROVED` / `APPROVED` / `CANCELED` |
+| `state` | enum | `PENDING` (default, omitted from JSON) / `DISAPPROVED` / `APPROVED` / `CANCELED` |
 
 Response example (Nile, `id=70`, lowering `getAccountUpgradeCost` from 9999 TRX to 9997 TRX; did not reach the approval threshold before expiry, the `approvals` field is absent):
 
@@ -61,9 +62,10 @@ Returns `{}` when not found.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET | `id` is not numeric (GET) | `{"Error": "class java.lang.NumberFormatException : <message>"}` |
-| POST | Request body is not valid JSON (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| POST | `id` missing (POST) | `{"Error": "class java.security.InvalidParameterException : key [id] does not exist"}` |
-| POST | `id` is not numeric (POST, including string/bool/array/object) | `{"Error": "class java.lang.NumberFormatException : null"}` (`Util.getJsonLongValue` uses `org.tron.json.JSONObject#getBigDecimal`) |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET | `id` is missing or cannot be parsed as an int64 | `{"Error": "internal server error"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| POST | `id` is missing, `null`, `""` or `"null"` (case-insensitive) | `{"Error": "key [id] does not exist"}` |
+| POST | `id` exceeds 64 characters or cannot be converted exactly to an int64 | `{"Error": "invalid key [id]: expect a 64-bit integer"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

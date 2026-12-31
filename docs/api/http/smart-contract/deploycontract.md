@@ -2,7 +2,7 @@
 
 Deploy a smart contract. Returns the unsigned deployment transaction.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/DeployContractServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/DeployContractServlet.java`
 - Method: `POST`
 - Contract: `protocol.CreateSmartContract` (`smart_contract.proto`)
 
@@ -11,8 +11,8 @@ Deploy a smart contract. Returns the unsigned deployment transaction.
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_address` | string | Yes | Deployer address |
-| `name` | string | No | Contract name; it must not exceed 32 bytes. The limit is measured using UTF-8 encoding |
-| `abi` | json string | No | Contract ABI (JSON-array string) |
+| `name` | string | No | UTF-8 contract name. Deployment enforces a 32-byte limit |
+| `abi` | array or string | No | Contract ABI as a JSON array or a string containing that array |
 | `bytecode` | string | Yes | Contract bytecode (hex) |
 | `parameter` | string | No | Constructor parameters (hex, appended to bytecode) |
 | `fee_limit` | int64 | No | Transaction fee limit (sun); omitted defaults to `0` |
@@ -21,8 +21,10 @@ Deploy a smart contract. Returns the unsigned deployment transaction.
 | `origin_energy_limit` | int64 | No | Deployer's energy limit; omitted defaults to `0` |
 | `token_id` | int64 | No | TRC-10 token id sent with the deployment |
 | `call_token_value` | int64 | No | TRC-10 amount sent with the deployment |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
+
+All `int64` fields must convert exactly to a signed 64-bit integer. The 64-character limit applies to the original string or the normalized JSON number.
 
 Example:
 
@@ -93,13 +95,17 @@ Response example (real Nile capture):
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| `owner_address` is not valid base58check (`visible=true`) | Non-base58 characters throw `{"Error": "class java.lang.IllegalArgumentException : <details>"}` only when the input is exactly 34 characters long. Incorrect input length, bad checksum, or an invalid decoded address causes `Util.getHexAddress` to return an empty hex string; if the other inputs are valid, construction returns a transaction with the `owner_address` field missing (the transaction will be rejected when broadcast). |
-| `owner_address` is not valid hex (`visible=false`) | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` (direct call to `ByteArray.fromHexString`) |
-| `bytecode` is not valid hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` (direct call to `ByteArray.fromHexString`) |
-| `abi` is not valid JSON | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| `consume_user_resource_percent` not in [0, 100] | `{"Error": "class org.tron.core.exception.ContractValidateException : percent must be >= 0 and <= 100"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| `visible=true` and a 34-character `owner_address` contains a non-Base58 character | `{"Error": "INVALID address"}` |
+| `visible=true` and `owner_address` has the wrong length, a bad checksum, or an invalid decoded address | Construction can succeed without `owner_address`. Broadcast will fail. |
+| `owner_address` (`visible=false`) or `bytecode` with any appended `parameter` cannot be decoded as hex | `{"Error": "internal server error"}` |
+| ABI decoding fails | `{"Error": "<decoder message>"}` |
+| `name` contains an unpaired surrogate | `{"Error": "Invalid name: contains an unpaired surrogate"}` |
+| An `int64` value exceeds 64 characters or fails exact conversion | `{"Error": "invalid key [<field>]: expect a 64-bit integer"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `consume_user_resource_percent` outside [0, 100] | `{"Error": "percent must be >= 0 and <= 100"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |
 
 > Deployment-side errors (e.g. insufficient origin energy, oversized contract code or contract name, constructor revert) are only triggered during broadcast or block packing, not by this endpoint.

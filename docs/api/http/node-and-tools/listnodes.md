@@ -2,7 +2,7 @@
 
 List the peers discovered by this node.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ListNodesServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ListNodesServlet.java`
 - Method: `GET` / `POST`
 - Alias path: `/net/listnodes`
 - Response: `api.NodeList`
@@ -62,5 +62,5 @@ Returns `{}` when there are no nodes.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Internal node error (failed to fetch node list or serialize) | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 from the shared handler |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

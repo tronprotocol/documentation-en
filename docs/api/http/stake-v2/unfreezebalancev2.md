@@ -2,7 +2,7 @@
 
 Initiate an unfreeze request (Stake 2.0). The waiting period is set by the chain parameter `UNFREEZE_DELAY_DAYS`. After maturity, withdraw via [`/wallet/withdrawexpireunfreeze`](withdrawexpireunfreeze.md).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UnFreezeBalanceV2Servlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UnFreezeBalanceV2Servlet.java`
 - Method: `POST`
 - Contract: `protocol.UnfreezeBalanceV2Contract`
 
@@ -11,9 +11,9 @@ Initiate an unfreeze request (Stake 2.0). The waiting period is set by the chain
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_address` | string | Yes | Unfreezing account address |
-| `unfreeze_balance` | int64 | Yes | Unfreeze amount (sun) |
-| `resource` | enum | No | `BANDWIDTH` / `ENERGY` / `TRON_POWER` |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `unfreeze_balance` | int64 | Yes | Positive amount in sun, up to the undelegated stake for the selected resource |
+| `resource` | enum | No | `BANDWIDTH` (default) or `ENERGY`. `TRON_POWER` is also available when the new resource model is enabled. |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -34,10 +34,10 @@ curl --request POST \
 
 ## Response
 
-Before construction, the validator checks that owner has enough frozen balance under the given `resource`. The example account has no V2 ENERGY freeze; the actual Nile response is:
+If the owner has no undelegated Stake 2.0 balance for Energy, the example request returns the following error.
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : no frozenBalance(Energy)"}
+{"Error": "no frozenBalance(Energy)"}
 ```
 
 When validation passes, returns an unsigned `protocol.Transaction`. Structure outline (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
@@ -73,17 +73,18 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Proposal #70 `UNFREEZE_DELAY_DAYS` not activated | `{"Error": "class org.tron.core.exception.ContractValidateException : Not support UnfreezeV2 transaction, need to be opened by the committee"}` |
-| Invalid `owner_address` | `{"Error": "... : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] does not exist"}` |
-| `resource = BANDWIDTH` but no corresponding freeze | `{"Error": "... : no frozenBalance(BANDWIDTH)"}` |
-| `resource = ENERGY` but no corresponding freeze | `{"Error": "... : no frozenBalance(Energy)"}` |
-| `resource = TRON_POWER` (with new resource model) but no corresponding freeze | `{"Error": "... : no frozenBalance(TronPower)"}` |
-| `resource = TRON_POWER` but new resource model not enabled | `{"Error": "... : ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` |
-| Other invalid `resource` (with new resource model enabled) | `{"Error": "... : ResourceCode error.valid ResourceCode[BANDWIDTH、Energy、TRON_POWER]"}` |
-| Other invalid `resource` (without new resource model) | `{"Error": "... : ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` |
-| Invalid `unfreeze_balance` (≤0, exceeds available, outstanding delegations not yet recalled, etc.) | `{"Error": "... : Invalid unfreeze_balance, [<n>] is error"}` |
-| Concurrent unfreeze count exceeds `UNFREEZE_MAX_TIMES` | `{"Error": "... : Invalid unfreeze operation, unfreezing times is over limit"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf decoding fails, including for an unknown `resource` name or number | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Chain parameter #70 (`UNFREEZE_DELAY_DAYS`) is `0` or less | `{"Error": "Not support UnfreezeV2 transaction, need to be opened by the committee"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] does not exist"}` |
+| `resource = BANDWIDTH` but no corresponding freeze | `{"Error": "no frozenBalance(BANDWIDTH)"}` |
+| `resource = ENERGY` but no corresponding freeze | `{"Error": "no frozenBalance(Energy)"}` |
+| `resource = TRON_POWER` (with new resource model) but no corresponding freeze | `{"Error": "no frozenBalance(TronPower)"}` |
+| `resource = TRON_POWER` but new resource model not enabled | `{"Error": "ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` |
+| `unfreeze_balance` is zero, negative or greater than the available stake | `{"Error": "Invalid unfreeze_balance, [<n>] is error"}` |
+| The account already has 32 pending unfreeze requests | `{"Error": "Invalid unfreeze operation, unfreezing times is over limit"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

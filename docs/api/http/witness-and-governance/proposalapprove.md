@@ -1,8 +1,8 @@
 # /wallet/proposalapprove
 
-SR votes on a proposal (approve / withdraw approval).
+A registered SR candidate can approve a proposal or withdraw a previous approval. Only approvals from active SRs count when the proposal is evaluated.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ProposalApproveServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ProposalApproveServlet.java`
 - Method: `POST`
 - Contract: `protocol.ProposalApproveContract`
 
@@ -10,10 +10,10 @@ SR votes on a proposal (approve / withdraw approval).
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `owner_address` | string | Yes | SR address |
+| `owner_address` | string | Yes | Address of a registered SR candidate |
 | `proposal_id` | int64 | Yes | Proposal ID |
 | `is_add_approval` | bool | No | `true` = approve, `false` = withdraw approval; omitted defaults to `false` |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -34,15 +34,15 @@ curl --request POST \
 
 ## Response
 
-The validator checks the proposal's current state before construction, so a real call must use a non-expired / non-canceled proposal ID (an entry with `state=PENDING` from `/wallet/listproposals`). The example's `proposal_id=1` has long since expired on Nile; the actual Nile response is:
+Choose an unexpired, pending proposal from [`/wallet/listproposals`](listproposals.md). An omitted `state` means `PENDING`. Check `expiration_time` before submitting the request. If proposal `1` has expired, the node returns the following error.
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : Proposal[1] expired"}
+{"Error": "Proposal[1] expired"}
 ```
 
-When `is_add_approval` is omitted, the request follows the withdraw-approval branch. It succeeds only if the witness previously approved the proposal.
+If you omit `is_add_approval`, the node builds a transaction to withdraw approval. The request fails if the candidate has not approved the proposal.
 
-When validation passes, returns an unsigned `protocol.Transaction`. Structure outline (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
+Example unsigned `protocol.Transaction` for approving proposal `1` while it is pending (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
 
 ```json
 {
@@ -75,15 +75,16 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] not exists"}` |
-| owner is not an SR | `{"Error": "... : Witness[<address>] not exists"}` |
-| `proposal_id` > latest proposal number | `{"Error": "... : Proposal[<id>] not exists"}` |
-| Proposal ID not in storage | `{"Error": "... : Proposal[<id>] not exists"}` |
-| Proposal expired | `{"Error": "... : Proposal[<id>] expired"}` |
-| Proposal canceled | `{"Error": "... : Proposal[<id>] canceled"}` |
-| `is_add_approval=false` but no prior approval | `{"Error": "... : Witness[<address>]has not approved proposal[<id>] before"}` |
-| `is_add_approval=true` but already approved | `{"Error": "... : Witness[<address>]has approved proposal[<id>] before"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] not exists"}` |
+| `owner_address` is not registered as an SR candidate | `{"Error": "Witness[<address>] not exists"}` |
+| Proposal ID exceeds the latest ID or is missing from storage | `{"Error": "Proposal[<id>] not exists"}` |
+| Proposal expired | `{"Error": "Proposal[<id>] expired"}` |
+| Proposal canceled | `{"Error": "Proposal[<id>] canceled"}` |
+| `is_add_approval=false` but no prior approval | `{"Error": "Witness[<address>]has not approved proposal[<id>] before"}` |
+| `is_add_approval=true` but already approved | `{"Error": "Witness[<address>]has approved proposal[<id>] before"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

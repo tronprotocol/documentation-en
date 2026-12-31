@@ -21,7 +21,7 @@ curl -X POST http://127.0.0.1:8545/jsonrpc \
 
 ## Response
 
-Always returns `true` on success:
+Returns `true` if the node removed the filter. Returns `false` if the ID is unknown on this port or the filter was already removed, including by expiration cleanup.
 
 ```json
 { "jsonrpc": "2.0", "id": 1, "result": true }
@@ -31,4 +31,4 @@ Always returns `true` on success:
 
 | Trigger | Code | message |
 |---|---|---|
-| Filter ID does not exist (never registered, already removed, expired and cleaned up, or belongs to another port) | `-32000` | `filter not found` |
+| Filter ID (`params[0]`) is `null` | `-32602` | `invalid params` |

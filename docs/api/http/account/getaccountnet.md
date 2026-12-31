@@ -2,12 +2,12 @@
 
 Query an account's bandwidth (Net) usage. **Deprecated** — prefer [`/wallet/getaccountresource`](getaccountresource.md).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAccountNetServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAccountNetServlet.java`
 - Method: `GET` / `POST`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
@@ -66,8 +66,13 @@ Returns `{}` if `address` is missing or the account does not exist.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `address` is not valid base58check (`visible=true`) | GET: a 34-character value containing non-base58 characters → `{"Error": "class java.lang.IllegalArgumentException : <details>"}`; an empty value, a length other than 34, an invalid address prefix, or a bad checksum makes `Util.getHexAddress` return an empty string, the lookup misses and `{}` is returned. POST (via `JsonFormat.merge`): illegal characters, invalid length, or a bad checksum → `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <pos>: invalid address for field: protocol.Account.address"}` |
-| GET / POST | `address` is not valid hex (`visible=false`) | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` (GET); `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}` (POST) |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET | `address` cannot be decoded as hex (`visible=false`) | `{"Error": "internal server error"}` |
+| GET | A 34-character `address` contains an invalid Base58 character (`visible=true`) | `{"Error": "INVALID address"}` |
+| GET | `address` has the wrong length, prefix or checksum (`visible=true`) | `{}` |
+| POST | `address` cannot be decoded as hex (`visible=false`) | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | Invalid Base58Check `address` (`visible=true`): illegal characters, invalid length, incorrect prefix, or a bad checksum | `{"Error": "<line>:<column>: invalid address for field: protocol.Account.address"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| POST | Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

@@ -2,19 +2,18 @@
 
 Query the list of delegation counterparties for an account, both as lender and receiver (Stake 2.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetDelegatedResourceAccountIndexV2Servlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetDelegatedResourceAccountIndexV2Servlet.java`
 - Method: `GET` / `POST`
 - Response: `protocol.DelegatedResourceAccountIndex`
 - Solidity endpoint: `/walletsolidity/getdelegatedresourceaccountindexv2`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form. Both methods return `{}` if `value` is missing.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `value` | GET | string | Yes | Account address to query |
-| `value` | POST | string | No | Account address; omitted uses empty bytes and returns the default empty result |
+| `value` | GET / POST | string | No | Account address to query |
 | `visible` | GET / POST | bool | No | Address format |
 
 Example:
@@ -34,7 +33,7 @@ curl --request POST \
 
 Same fields as [`/wallet/getdelegatedresourceaccountindex`](../stake-v1/getdelegatedresourceaccountindex.md) (Stake 2.0 data).
 
-Response example (the account neither delegates to others nor receives delegations; only `account` is returned; `fromAccounts` and `toAccounts` are proto default empty lists):
+If the account has no Stake 2.0 delegations in either direction, the response contains only `account`.
 
 ```json
 {
@@ -46,8 +45,12 @@ Response example (the account neither delegates to others nor receives delegatio
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `value` is not valid base58check (`visible=true`) | Non-base58 characters cause `{"Error": "class java.lang.IllegalArgumentException : <details>"}` only when the input is exactly 34 characters long. Incorrect input length, bad checksum, or an invalid decoded address causes `Util.getHexAddress` to return an empty hex string. The resulting decoded address fails the 21-byte length check, returning `{}` (GET and POST behave identically; POST converts base58 → hex before merge) |
-| GET / POST | `value` is not valid hex (`visible=false`) | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` (GET); `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}` (POST) |
-| POST | Request body is not valid JSON (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET / POST | `visible=true` and a 34-character address contains an invalid Base58 character | `{"Error": "INVALID address"}` |
+| GET / POST | `visible=true` and the address has an invalid length, checksum or decoded prefix | `{}` |
+| GET | `visible=false` and the address cannot be decoded as hex | `{"Error": "internal server error"}` |
+| POST | `visible=false` and the address cannot be decoded as hex | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | Other protobuf field decoding error | `{"Error": "<decoder message>"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

@@ -2,7 +2,7 @@
 
 Build a TRC-10 token issuance transaction.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/CreateAssetIssueServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/CreateAssetIssueServlet.java`
 - Method: `POST`
 - Contract: `protocol.AssetIssueContract` (`asset_issue_contract.proto`)
 
@@ -24,7 +24,7 @@ Build a TRC-10 token issuance transaction.
 | `url` | string | Yes | Project URL (UTF-8 hex, ≤ 256 bytes) |
 | `free_asset_net_limit` | int64 | No | Per-account free bandwidth quota for this token |
 | `public_free_asset_net_limit` | int64 | No | Public free bandwidth quota for this token |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Format for addresses and text fields |
 
 Purchases receive `floor(amount * num / trx_num)` token base units, where `amount` is in sun (1 TRX = 1,000,000 sun). In the example below, `trx_num=1` and `num=1` set a price of 1 sun per token base unit.
@@ -98,32 +98,35 @@ Cost: issuing a TRC-10 burns a sizable amount of TRX (governed by chain paramete
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress"}` |
-| Invalid `name` (empty, length > 32, or contains illegal characters) | `{"Error": "... : Invalid assetName"}` |
-| `name` decodes to "trx" | `{"Error": "... : assetName can't be trx"}` |
-| `precision` exceeds 6 | `{"Error": "... : precision cannot exceed 6"}` |
-| Invalid `abbr` | `{"Error": "... : Invalid abbreviation for token"}` |
-| Invalid `url` | `{"Error": "... : Invalid url"}` |
-| Invalid `description` (length too long) | `{"Error": "... : Invalid description"}` |
-| `start_time` missing | `{"Error": "... : Start time should be not empty"}` |
-| `end_time` missing | `{"Error": "... : End time should be not empty"}` |
-| `end_time <= start_time` | `{"Error": "... : End time should be greater than start time"}` |
-| `start_time <= current block time` | `{"Error": "... : Start time should be greater than HeadBlockTime"}` |
-| Token with the same name already exists and `AllowSameTokenName = 0` | `{"Error": "... : Token exists"}`; when the proposal is enabled, different issuers may use the same name and tokens are distinguished by ID |
-| `total_supply <= 0` | `{"Error": "... : TotalSupply must greater than 0!"}` |
-| `trx_num <= 0` | `{"Error": "... : TrxNum must greater than 0!"}` |
-| `num <= 0` | `{"Error": "... : Num must greater than 0!"}` |
-| `public_free_asset_net_usage` not 0 | `{"Error": "... : PublicFreeAssetNetUsage must be 0!"}` |
-| `frozen_supply` list too long | `{"Error": "... : Frozen supply list length is too long"}` |
-| Invalid `free_asset_net_limit` | `{"Error": "... : Invalid FreeAssetNetLimit"}` |
-| Invalid `public_free_asset_net_limit` | `{"Error": "... : Invalid PublicFreeAssetNetLimit"}` |
-| `frozen_amount <= 0` | `{"Error": "... : Frozen supply must be greater than 0!"}` |
-| Sum of `frozen_amount` exceeds `total_supply` | `{"Error": "... : Frozen supply cannot exceed total supply"}` |
-| `frozen_days` out of valid range | `{"Error": "... : frozenDuration must be less than <max> days and more than <min> days"}` |
-| `start_time + frozen_days` overflows | `{"Error": "... : Start time and frozen days would cause expire time overflow"}` |
-| `owner_address` account does not exist | `{"Error": "... : Account not exists"}` |
-| Account has already issued a token | `{"Error": "... : An account can only issue one asset"}` |
-| Insufficient balance for the issuance fee | `{"Error": "... : No enough balance for fee!"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Invalid `owner_address` | `{"Error": "Invalid ownerAddress"}` |
+| Invalid `name` (empty, length > 32, or contains illegal characters) | `{"Error": "Invalid assetName"}` |
+| `name` decodes to `trx` (case-insensitive) with `AllowSameTokenName` enabled | `{"Error": "assetName can't be trx"}` |
+| `precision` is outside `0`–`6` with `AllowSameTokenName` enabled | `{"Error": "precision cannot exceed 6"}` |
+| Invalid `abbr` | `{"Error": "Invalid abbreviation for token"}` |
+| Invalid `url` | `{"Error": "Invalid url"}` |
+| Invalid `description` (length too long) | `{"Error": "Invalid description"}` |
+| `start_time` missing | `{"Error": "Start time should be not empty"}` |
+| `end_time` missing | `{"Error": "End time should be not empty"}` |
+| `end_time <= start_time` | `{"Error": "End time should be greater than start time"}` |
+| `start_time <= current block time` | `{"Error": "Start time should be greater than HeadBlockTime"}` |
+| Token with the same name already exists and `AllowSameTokenName = 0` | `{"Error": "Token exists"}`. When the proposal is enabled, different issuers may use the same name and tokens are distinguished by ID |
+| `total_supply <= 0` | `{"Error": "TotalSupply must greater than 0!"}` |
+| `trx_num <= 0` | `{"Error": "TrxNum must greater than 0!"}` |
+| `num <= 0` | `{"Error": "Num must greater than 0!"}` |
+| `public_free_asset_net_usage` not 0 | `{"Error": "PublicFreeAssetNetUsage must be 0!"}` |
+| `frozen_supply` list too long | `{"Error": "Frozen supply list length is too long"}` |
+| Invalid `free_asset_net_limit` | `{"Error": "Invalid FreeAssetNetLimit"}` |
+| Invalid `public_free_asset_net_limit` | `{"Error": "Invalid PublicFreeAssetNetLimit"}` |
+| `frozen_amount <= 0` | `{"Error": "Frozen supply must be greater than 0!"}` |
+| Sum of `frozen_amount` exceeds `total_supply` | `{"Error": "Frozen supply cannot exceed total supply"}` |
+| `frozen_days` out of valid range | `{"Error": "frozenDuration must be less than <max> days and more than <min> days"}` |
+| `start_time + frozen_days * 86400000` overflows `int64` | `{"Error": "Start time and frozen days would cause expire time overflow"}` |
+| `owner_address` account does not exist | `{"Error": "Account not exists"}` |
+| Account has already issued a token | `{"Error": "An account can only issue one asset"}` |
+| Insufficient balance for the issuance fee | `{"Error": "No enough balance for fee!"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

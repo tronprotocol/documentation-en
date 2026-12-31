@@ -2,21 +2,19 @@
 
 Query the resource delegation records from→to (Stake 2.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetDelegatedResourceV2Servlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetDelegatedResourceV2Servlet.java`
 - Method: `GET` / `POST`
 - Response: `api.DelegatedResourceList`
 - Solidity endpoint: `/walletsolidity/getdelegatedresourcev2`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form. Provide both `fromAddress` and `toAddress` to query a delegation. If either address is missing, the query returns `{}`.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `fromAddress` | GET | string | Yes | Delegator address |
-| `fromAddress` | POST | string | No | Delegator address; omitted uses empty bytes and returns an empty result |
-| `toAddress` | GET | string | Yes | Receiver address |
-| `toAddress` | POST | string | No | Receiver address; omitted uses empty bytes and returns an empty result |
+| `fromAddress` | GET / POST | string | No | Delegator address |
+| `toAddress` | GET / POST | string | No | Receiver address |
 | `visible` | GET / POST | bool | No | Address format |
 
 Example:
@@ -35,13 +33,15 @@ curl --request POST \
 ```
 ## Response
 
-Same fields as [`/wallet/getdelegatedresource`](../stake-v1/getdelegatedresource.md), but only contains Stake 2.0 delegation records.
+Same fields as [`/wallet/getdelegatedresource`](../stake-v1/getdelegatedresource.md), but only contains Stake 2.0 delegation records. Locked and unlocked delegations are returned as separate records.
 
-Response example (no delegation between from→to, returns empty `{}`; with delegation it looks like):
+If no Stake 2.0 delegation exists between the specified accounts, the node returns an empty object.
 
 ```json
 {}
 ```
+
+Example response with an Energy delegation.
 
 ```json
 {
@@ -60,8 +60,13 @@ Response example (no delegation between from→to, returns empty `{}`; with dele
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `fromAddress` / `toAddress` is not valid base58check (`visible=true`) | GET: non-base58 characters throw `{"Error": "class java.lang.IllegalArgumentException : <details>"}` only when the input is exactly 34 characters long. Incorrect input length, bad checksum, or an invalid decoded address causes `Util.getHexAddress` to return an empty hex string, yielding `{}`. POST (via `JsonFormat.merge`): illegal characters, bad checksum, or invalid address length return `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <pos>: invalid address for field: <fully-qualified proto field>"}` |
-| GET / POST | `fromAddress` / `toAddress` is not valid hex (`visible=false`) | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` (GET); `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}` (POST) |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET | `visible=true` and a 34-character address contains an invalid Base58 character | `{"Error": "INVALID address"}` |
+| GET | `visible=true` and the address has an invalid length, checksum or decoded prefix | `{}` |
+| GET | `visible=false` and the address cannot be decoded as hex | `{"Error": "internal server error"}` |
+| POST | Invalid Base58Check in `fromAddress` or `toAddress` (`visible=true`): illegal characters, invalid length, a bad checksum, or an invalid decoded prefix | `{"Error": "<line>:<column>: invalid address for field: protocol.DelegatedResourceMessage.<field>"}` |
+| POST | `visible=false` and the address cannot be decoded as hex | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | Other protobuf field decoding error | `{"Error": "<decoder message>"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |
