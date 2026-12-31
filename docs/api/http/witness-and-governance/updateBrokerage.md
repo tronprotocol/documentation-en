@@ -1,8 +1,8 @@
 # /wallet/updateBrokerage
 
-SR updates its reward share ratio (brokerage).
+A registered SR candidate can update its reward share ratio (brokerage). The updated brokerage takes effect in the next maintenance cycle.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateBrokerageServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateBrokerageServlet.java`
 - Method: `POST`
 - Contract: `protocol.UpdateBrokerageContract` (`storage_contract.proto`)
 
@@ -10,9 +10,9 @@ SR updates its reward share ratio (brokerage).
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `owner_address` | string | Yes | SR address |
+| `owner_address` | string | Yes | Address of a registered SR candidate |
 | `brokerage` | int32 | No | New brokerage percentage 0–100; omitted defaults to `0`, which is valid |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -66,11 +66,14 @@ Response example (`txID`, `ref_block_*`, `expiration`, `timestamp`, `raw_data_he
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| ChangeDelegation proposal not enabled on the chain | `{"Error": "class org.tron.core.exception.ContractValidateException : contract type error, unexpected type [UpdateBrokerageContract]"}` |
-| Invalid `owner_address` | `{"Error": "... : Invalid ownerAddress"}` |
-| `brokerage` not in [0, 100] | `{"Error": "... : Invalid brokerage"}` |
-| Address is not an SR | `{"Error": "... : Not existed witness:<address hex>"}` |
-| owner account does not exist | `{"Error": "... : Account does not exist"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| ChangeDelegation proposal not enabled on the chain | `{"Error": "contract type error, unexpected type [UpdateBrokerageContract]"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid ownerAddress"}` |
+| `brokerage` not in [0, 100] | `{"Error": "Invalid brokerage"}` |
+| `owner_address` is not registered as an SR candidate | `{"Error": "Not existed witness:<address hex>"}` |
+| The witness record exists but the owner account does not | `{"Error": "Account does not exist"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

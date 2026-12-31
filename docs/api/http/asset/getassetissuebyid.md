@@ -2,13 +2,13 @@
 
 Look up a TRC-10 by token id (recommended — token ids are globally unique).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAssetIssueByIdServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueByIdServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getassetissuebyid`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
@@ -64,6 +64,7 @@ Returns `{}` if not found.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| POST | Request body is not valid JSON (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

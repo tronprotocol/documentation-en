@@ -2,7 +2,7 @@
 
 Estimate the energy required for a contract call. Requires `vm.estimateEnergy=true` on the node.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/EstimateEnergyServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/EstimateEnergyServlet.java`
 - Method: `POST`
 - Contract: `protocol.TriggerSmartContract`
 - Response: `api.EstimateEnergyMessage`
@@ -22,7 +22,7 @@ Estimate the energy required for a contract call. Requires `vm.estimateEnergy=tr
 | `call_token_value` | int64 | No | TRC-10 amount sent with the simulated call |
 | `visible` | bool | No | Format for addresses and response text fields |
 
-The required-field constraint is `owner_address AND (contract_address OR data)`. Unlike [`/wallet/triggerconstantcontract`](triggerconstantcontract.md), this servlet does not apply `Permission_id` or `extra_data`; it also does not read `fee_limit`.
+If you omit `contract_address`, supply `data` without `function_selector`. This endpoint ignores `Permission_id`, `extra_data`, and `fee_limit`.
 
 Example:
 
@@ -57,23 +57,22 @@ Response example:
 }
 ```
 
-When `vm.estimateEnergy=true` is not enabled, the call goes through the `ContractValidateException` branch (see below): `result.code = CONTRACT_VALIDATE_ERROR` and `result.message` is `this node does not support estimate energy`.
-
 Energy estimation executes through the constant-call path and is subject to
 [`vm.constantCallTimeoutMs`](../../../using_javatron/configuration.md#tvm-and-constant-call-configuration).
 
 ### Error responses
 
-This endpoint never writes `{"Error": ...}` after the request reaches the servlet. Servlet-handled exceptions are caught and written into `result.code` / `result.message`; the HTTP body is still an `EstimateEnergyMessage`.
+The servlet reports errors in the `result` field of `EstimateEnergyMessage`. The table shows decoded messages. The node omits `result.result` when false and encodes `result.message` as hex unless it reads `visible=true`.
 
-Before the request reaches this servlet, shared layers can still return a different shape: `SizeLimitHandler` usually returns HTTP 413 `Payload Too Large` for an oversized body, and a non-blocking rate-limit rejection returns HTTP 200 with `{"Error":"class java.lang.IllegalAccessException : lack of computing resources"}`.
+If the servlet detects an oversized request body, it returns `OTHER_ERROR` in `result.code`. See [Request limits](../index.md#request-limits) for HTTP 413 and rate-limit responses.
 
 | Trigger | `result.result` | `result.code` | `result.message` |
 |---|---|---|---|
+| Malformed JSON body | false | `OTHER_ERROR` | `class org.tron.core.exception.InvalidHttpParameterException : INVALID JSON body` |
 | The node does not have `vm.estimateEnergy` enabled | false | `CONTRACT_VALIDATE_ERROR` | `this node does not support estimate energy` |
 | The node has constant-call support disabled | false | `CONTRACT_VALIDATE_ERROR` | `this node does not support constant, so estimate energy cannot work` |
 | `contract_address` is set but the contract does not exist | false | `CONTRACT_VALIDATE_ERROR` | `Smart contract is not exist.` |
-| Initial simulation at the chain's maximum fee limit returns `FAILED` (for example, revert or a runtime error) | default (false) | `CONTRACT_EXE_ERROR` | `REVERT opcode executed` or the runtime error text |
+| Initial simulation at the chain's maximum fee limit returns `FAILED` (for example, revert or a runtime error) | false | `CONTRACT_EXE_ERROR` | `REVERT opcode executed` or the runtime error text |
 | Thrown non-validation exception, including an exhausted timeout retry | false | `OTHER_ERROR` | `<exceptionClass> : <message>` (`"` → `'`) |
 
 On the `CONTRACT_EXE_ERROR` path and exception paths, `energy_required` is not populated (default value 0, omitted from JSON).

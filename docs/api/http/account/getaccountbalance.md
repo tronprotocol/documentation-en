@@ -2,7 +2,7 @@
 
 Query an account's TRX balance at a specific block (block-anchored).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAccountBalanceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAccountBalanceServlet.java`
 - Method: `POST`
 - Request: `protocol.AccountBalanceRequest` (`balance_contract.proto`)
 - Response: `protocol.AccountBalanceResponse` (`balance_contract.proto`)
@@ -59,13 +59,15 @@ Accurate results require the node to have recorded the relevant balance history.
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| `account_identifier` missing | `{"Error": "class java.lang.IllegalArgumentException : account_identifier is null"}` |
-| `account_identifier.address` missing | `{"Error": "class java.lang.IllegalArgumentException : account_identifier address is null"}` |
-| `block_identifier` missing | `{"Error": "class java.lang.IllegalArgumentException : block_identifier null"}` |
-| `block_identifier.number < 0` | `{"Error": "class java.lang.IllegalArgumentException : block_identifier number less than 0"}` |
-| `block_identifier.hash` is not 32 bytes | `{"Error": "class java.lang.IllegalArgumentException : block_identifier hash length not equals 32"}` |
-| `block_identifier`'s `number` and `hash` do not match | `{"Error": "class java.lang.IllegalArgumentException : number and hash do not match"}` |
-| Block number does not exist | `{"Error": "class org.tron.core.exception.ItemNotFoundException : number: <N> is not found!"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `account_identifier` missing | `{"Error": "account_identifier is null"}` |
+| `account_identifier.address` missing | `{"Error": "account_identifier address is null"}` |
+| `block_identifier` missing | `{"Error": "block_identifier null"}` |
+| `block_identifier.number < 0` | `{"Error": "block_identifier number less than 0"}` |
+| `block_identifier.hash` is not 32 bytes | `{"Error": "block_identifier hash length not equals 32"}` |
+| `block_identifier`'s `number` and `hash` do not match | `{"Error": "number and hash do not match"}` |
+| Block number does not exist | `{"Error": "number: <N> is not found!"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

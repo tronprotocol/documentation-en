@@ -2,7 +2,7 @@
 
 Update a contract's `origin_energy_limit` (deployer only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateEnergyLimitServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateEnergyLimitServlet.java`
 - Method: `POST`
 - Contract: `protocol.UpdateEnergyLimitContract`
 
@@ -13,7 +13,7 @@ Update a contract's `origin_energy_limit` (deployer only).
 | `owner_address` | string | Yes | Deployer address |
 | `contract_address` | string | Yes | Contract address |
 | `origin_energy_limit` | int64 | Yes | Deployer's energy limit |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -34,10 +34,10 @@ curl --request POST \
 
 ## Response
 
-Before construction, the servlet validates that `owner_address` is the contract deployer. The example `owner_address` is not the TetherToken deployer; the actual Nile response is:
+The example `owner_address` does not match the contract's `origin_address` (the deployer's address).
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : Account[41dd791d6b49e190062d650e6a23c575510d35f2f9] is not the owner of the contract"}
+{"Error": "Account[41dd791d6b49e190062d650e6a23c575510d35f2f9] is not the owner of the contract"}
 ```
 
 When validation passes, returns an unsigned `protocol.Transaction`. Structure outline (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
@@ -51,7 +51,7 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
       {
         "parameter": {
           "value": {
-              "owner_address":       "41dd791d6b49e190062d650e6a23c575510d35f2f9",
+              "owner_address":       "4165fa68800fff5a10346d1a3aa1fb2ce92f2e2971",
               "contract_address":    "41eca9bc828a3005b9a3b909f2cc5c2a54794de05f",
               "origin_energy_limit": 10000000
           },
@@ -73,12 +73,15 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Latest block height is below the configured ENERGY_LIMIT activation height (`enery.limit.block.num`) | `{"Error": "class org.tron.core.exception.ContractValidateException : contract type error, unexpected type [UpdateEnergyLimitContract]"}` |
-| Invalid `owner_address` | `{"Error": "... : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] does not exist"}` |
-| `origin_energy_limit <= 0` | `{"Error": "... : origin energy limit must be > 0"}` |
-| Contract address does not exist | `{"Error": "... : Contract does not exist"}` |
-| owner is not the contract deployer | `{"Error": "... : Account[<address>] is not the owner of the contract"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Latest block height is below the configured ENERGY_LIMIT activation height (`enery.limit.block.num`) | `{"Error": "contract type error, unexpected type [UpdateEnergyLimitContract]"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] does not exist"}` |
+| `origin_energy_limit <= 0` | `{"Error": "origin energy limit must be > 0"}` |
+| Contract address does not exist | `{"Error": "Contract does not exist"}` |
+| Owner is not the contract deployer | `{"Error": "Account[<address>] is not the owner of the contract"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

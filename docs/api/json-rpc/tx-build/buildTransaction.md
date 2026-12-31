@@ -24,12 +24,16 @@ Tron private extension. Constructs an **unsigned** Tron transaction; sign it and
 | `tokenId` | `0` | TRC-10 token id (used for `TransferAssetContract`) |
 | `tokenValue` | `0` | TRC-10 amount |
 | `abi` | `""` | ABI JSON string for contract deployment (e.g. `[{...}]`) |
-| `name` | `""` | Contract name when deploying; it must not exceed 32 bytes. The limit is measured using UTF-8 encoding |
+| `name` | `""` | Contract name. The VM enforces a 32-byte limit (UTF-8) at deployment |
 | `consumeUserResourcePercent` | `0` | User-shared resource percentage (0–100) |
-| `originEnergyLimit` | `0` | Deployer's max energy per call |
+| `originEnergyLimit` | `0` | Deployer's max energy per call. Set a positive value for contract deployment. |
 | `permissionId` | `0` | Multi-sig permission id |
 | `extraData` | `""` | Memo data for TRX / TRC-10 transfers only; plain text when `visible=true`, hex when `visible=false` |
 | `visible` | `false` | Whether output addresses use Base58Check and fields such as `asset_name` use UTF-8 text; contract deployment output always uses hex |
+
+An explicit `null` preserves the defaults for `tokenId`, `tokenValue`, `consumeUserResourcePercent`, `originEnergyLimit`, `permissionId`, and `extraData`.
+
+Use field names such as `name` and `inputs` in the embedded `abi` JSON. The node recognizes numeric field aliases (`"1"` through `"9"`) only when `node.allowNumericFieldAlias` is `true` (default `false`).
 
 Contract type inference (`BuildArguments.getContractType`):
 
@@ -101,6 +105,7 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 | Trigger | Code | message |
 |---|---|---|
 | The current node is not a FullNode (Solidity) | `-32601` | `the method buildTransaction does not exist/is not available in SOLIDITY` |
+| `params[0]` is `null` on a FullNode | `-32602` | `invalid params` |
 | `from` missing / invalid | `-32600` | `invalid json request` |
 | Contract type inference fails (e.g. `to` + `data` + `value` all empty) | `-32600` | `invalid json request` |
 | `to` non-empty but invalid hex / wrong length | `-32602` | passes through `addressCompatibleToByteArray` message |
@@ -110,6 +115,7 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 | `gas` is not valid hex | `-32602` | `invalid param value: invalid hex number` |
 | `gas × eth_gasPrice` overflows a signed 64-bit `feeLimit` | `-32602` | `invalid gas: fee limit overflow` |
 | `abi` cannot be parsed for contract deployment | `-32602` | `invalid abi` |
+| `name` cannot be encoded as UTF-8 when building a deployment transaction | `-32602` | `invalid name` |
 | `tokenId` invalid after string conversion (TRC-10 path only) | `-32602` | `invalid param value: invalid tokenId` |
 | Contract validation fails (`ContractValidateException`) | `-32600` | passes through message |
 | Internal exception | `-32000` | passes through message |

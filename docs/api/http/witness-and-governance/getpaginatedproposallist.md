@@ -2,7 +2,7 @@
 
 Paginated query of proposals.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetPaginatedProposalListServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetPaginatedProposalListServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.ProposalList`
 
@@ -12,9 +12,9 @@ GET reads these fields from URL query parameters; POST reads them from a JSON re
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `offset` | GET | int64 | Yes | Query proposals starting from ID `offset + 1`; omission reaches `Long.parseLong(null)` and fails |
+| `offset` | GET | int64 | Yes | Query proposals starting from ID `offset + 1` |
 | `offset` | POST | int64 | No | Query proposals starting from ID `offset + 1`; Protobuf default is `0` |
-| `limit` | GET | int64 | Yes | Page size, capped at 1000; `0` returns `{}`; omission reaches `Long.parseLong(null)` and fails |
+| `limit` | GET | int64 | Yes | Page size, capped at 1000 |
 | `limit` | POST | int64 | No | Page size, capped at 1000; Protobuf default is `0`, which returns `{}` |
 | `visible` | GET / POST | bool | No | Address format |
 
@@ -34,9 +34,9 @@ curl --request POST \
 ```
 ## Response
 
-Same fields as [`/wallet/listproposals`](listproposals.md).
+Same fields as [`/wallet/listproposals`](listproposals.md). Returns `{}` if `offset` is negative or at least the latest proposal ID, or if `limit` is zero or negative.
 
-Response example (Nile, limit=1; `approvals` actually contains 27 SR addresses, omitted here):
+Response example (Nile, `limit=1`, only one approval shown):
 
 ```json
 {
@@ -52,7 +52,6 @@ Response example (Nile, limit=1; `approvals` actually contains 27 SR addresses, 
       "create_time": 1572596523000,
       "approvals": [
         "41217179d498883cdbda5699402905d1feb258796c"
-        /* ... other SRs */
       ],
       "state": "APPROVED"
     }
@@ -64,7 +63,8 @@ Response example (Nile, limit=1; `approvals` actually contains 27 SR addresses, 
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET | `offset` / `limit` is not numeric (GET) | `{"Error": "class java.lang.NumberFormatException : <message>"}` |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET | `offset` or `limit` is missing or cannot be parsed as an int64 | `{"Error": "internal server error"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

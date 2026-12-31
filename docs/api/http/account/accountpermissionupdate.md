@@ -2,11 +2,13 @@
 
 Update an account's owner / witness / active permissions (multi-sig configuration).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/AccountPermissionUpdateServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/AccountPermissionUpdateServlet.java`
 - Method: `POST`
 - Contract: `protocol.AccountPermissionUpdateContract` (`account_contract.proto`)
 
 ## Request parameters
+
+When the node validates the request, the owner's balance must cover the current permission update fee ([`getUpdateAccountPermissionFee`](../witness-and-governance/getchainparameters.md)). The node deducts the fee when the transaction executes.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -14,7 +16,7 @@ Update an account's owner / witness / active permissions (multi-sig configuratio
 | `owner` | Permission | Yes | Owner permission (type=Owner, id=0; cannot be empty) |
 | `witness` | Permission | No | Witness permission (type=Witness, id=1); only set on SR accounts |
 | `actives` | repeated Permission | Yes | Active permission list (type=Active, id starts from 2) |
-| `Permission_id` | int32 | No | Permission ID used for the current signature |
+| `Permission_id` | int32 | No | Permission ID used for the current signature. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 `Permission` fields (`Tron.proto`):
@@ -111,30 +113,34 @@ Response example (`txID`, `ref_block_*`, `expiration`, `timestamp`, and `raw_dat
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| `AllowMultiSign` proposal not enabled | `{"Error": "class org.tron.core.exception.ContractValidateException : multi sign is not allowed, need to be opened by the committee"}` |
-| `owner_address` is not a valid 21-byte address | `{"Error": "class org.tron.core.exception.ContractValidateException : invalidate ownerAddress"}` |
-| `owner_address` does not exist on chain | `{"Error": "class org.tron.core.exception.ContractValidateException : ownerAddress account does not exist"}` |
-| Missing `owner` permission | `{"Error": "class org.tron.core.exception.ContractValidateException : owner permission is missed"}` |
-| SR account missing `witness` permission | `{"Error": "class org.tron.core.exception.ContractValidateException : witness permission is missed"}` |
-| Non-SR account sets a `witness` permission | `{"Error": "class org.tron.core.exception.ContractValidateException : account isn't witness can't set witness permission"}` |
-| Missing `actives` permission | `{"Error": "class org.tron.core.exception.ContractValidateException : active permission is missed"}` |
-| `actives` count exceeds 8 | `{"Error": "class org.tron.core.exception.ContractValidateException : active permission is too many"}` |
-| `owner.type != Owner` | `{"Error": "class org.tron.core.exception.ContractValidateException : owner permission type is error"}` |
-| `witness.type != Witness` | `{"Error": "class org.tron.core.exception.ContractValidateException : witness permission type is error"}` |
-| `actives[i].type != Active` | `{"Error": "class org.tron.core.exception.ContractValidateException : active permission type is error"}` |
-| `Permission.keys` count exceeds `getTotalSignNum()` (default 5) | `{"Error": "class org.tron.core.exception.ContractValidateException : number of keys in permission should not be greater than <N>"}` |
-| `Permission.keys` is empty | `{"Error": "class org.tron.core.exception.ContractValidateException : key's count should be greater than 0"}` |
-| `witness` permission's keys count is not 1 | `{"Error": "class org.tron.core.exception.ContractValidateException : Witness permission's key count should be 1"}` |
-| `Permission.threshold <= 0` | `{"Error": "class org.tron.core.exception.ContractValidateException : permission's threshold should be greater than 0"}` |
-| `Permission.permission_name` exceeds 32 UTF-16 code units (Java `String.length()`) | `{"Error": "class org.tron.core.exception.ContractValidateException : permission's name is too long"}` |
-| `Permission.parent_id != 0` | `{"Error": "class org.tron.core.exception.ContractValidateException : permission's parent should be owner"}` |
-| Duplicate addresses in `keys` | `{"Error": "class org.tron.core.exception.ContractValidateException : address should be distinct in permission <Owner\|Witness\|Active>"}` |
-| `keys[i].address` is not a valid 21-byte address | `{"Error": "class org.tron.core.exception.ContractValidateException : key is not a validate address"}` |
-| `keys[i].weight <= 0` | `{"Error": "class org.tron.core.exception.ContractValidateException : key's weight should be greater than 0"}` |
-| `Permission.threshold` exceeds the sum of `keys.weight` | `{"Error": "class org.tron.core.exception.ContractValidateException : sum of all key's weight should not be less than threshold in permission <Owner\|Witness\|Active>"}` |
-| owner / witness permission has non-empty `operations` | `{"Error": "class org.tron.core.exception.ContractValidateException : <Owner\|Witness> permission needn't operations"}` |
-| `active.operations` length is not 32 bytes | `{"Error": "class org.tron.core.exception.ContractValidateException : operations size must 32"}` |
-| `active.operations` contains an unregistered contract type bit | `{"Error": "class org.tron.core.exception.ContractValidateException : <i> isn't a validate ContractType"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `AllowMultiSign` proposal not enabled | `{"Error": "multi sign is not allowed, need to be opened by the committee"}` |
+| `owner_address` is not a valid 21-byte address | `{"Error": "invalidate ownerAddress"}` |
+| `owner_address` does not exist on chain | `{"Error": "ownerAddress account does not exist"}` |
+| Missing `owner` permission | `{"Error": "owner permission is missed"}` |
+| SR account missing `witness` permission | `{"Error": "witness permission is missed"}` |
+| Non-SR account sets a `witness` permission | `{"Error": "account isn't witness can't set witness permission"}` |
+| Missing `actives` permission | `{"Error": "active permission is missed"}` |
+| `actives` count exceeds 8 | `{"Error": "active permission is too many"}` |
+| `owner.type != Owner` | `{"Error": "owner permission type is error"}` |
+| `witness.type != Witness` | `{"Error": "witness permission type is error"}` |
+| `actives[i].type != Active` | `{"Error": "active permission type is error"}` |
+| `Permission.keys` count exceeds `getTotalSignNum()` (default 5) | `{"Error": "number of keys in permission should not be greater than <N>"}` |
+| `Permission.keys` is empty | `{"Error": "key's count should be greater than 0"}` |
+| `witness` permission's keys count is not 1 | `{"Error": "Witness permission's key count should be 1"}` |
+| `Permission.threshold <= 0` | `{"Error": "permission's threshold should be greater than 0"}` |
+| `Permission.permission_name` exceeds 32 UTF-16 code units (Java `String.length()`) | `{"Error": "permission's name is too long"}` |
+| `Permission.parent_id != 0` | `{"Error": "permission's parent should be owner"}` |
+| Duplicate addresses in `keys` | `{"Error": "address should be distinct in permission <Owner|Witness|Active>"}` |
+| `keys[i].address` is not a valid 21-byte address | `{"Error": "key is not a validate address"}` |
+| `keys[i].weight <= 0` | `{"Error": "key's weight should be greater than 0"}` |
+| `Permission.threshold` exceeds the sum of `keys.weight` | `{"Error": "sum of all key's weight should not be less than threshold in permission <Owner|Witness|Active>"}` |
+| owner / witness permission has non-empty `operations` | `{"Error": "<Owner|Witness> permission needn't operations"}` |
+| `active.operations` length is not 32 bytes | `{"Error": "operations size must 32"}` |
+| `active.operations` contains an unregistered contract type bit | `{"Error": "<i> isn't a validate ContractType"}` |
+| Owner's balance is below `getUpdateAccountPermissionFee` during validation | `Error` contains `insufficient balance` and reports the balance and required fee |
+| Unexpected server error | `{"Error": "internal server error"}` |

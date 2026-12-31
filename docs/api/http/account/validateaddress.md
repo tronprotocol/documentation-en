@@ -2,7 +2,7 @@
 
 Validate the format of an address (auto-detects hex / base58check / base64). **Does not query the chain** — only checks encoding + checksum.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ValidateAddressServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ValidateAddressServlet.java`
 - Method: `GET` / `POST`
 
 ## Request parameters
@@ -12,7 +12,7 @@ GET reads these fields from URL query parameters; POST reads them from a JSON re
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
 | `address` | GET | string | Yes | Address to validate; format is detected by length: 42 chars hex / 34 chars base58check / 28 chars base64 |
-| `address` | POST | string | No | Address to validate; when omitted, validation returns `result=false` and the exception message (which may be null on older JVMs) |
+| `address` | POST | string | No | Address to validate. If omitted, the node returns `result=false` and `message="Invalid address"` |
 
 Example:
 
@@ -40,11 +40,11 @@ Response example:
 
 ### Error responses
 
-Address-parsing errors (length mismatch, checksum failure, base58/base64 decode failure, etc.) are conveyed via `result=false` plus `message` — they do **not** produce an `{"Error": ...}` body.
-
-Two failures bypass the normal `result=false` response: an oversized request body may be rejected by the shared HTTP layer before the servlet runs, while malformed JSON can fail inside `doPost`. The latter exception is caught and only logged, so the client receives **HTTP 200 with an empty body**:
+Address validation failures return `result=false` and a `message`. If the node cannot parse the JSON body, it skips address validation.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| POST | Request body is not valid JSON (POST) | Empty body (`JSON.parseObject` throws `org.tron.json.JSONException`, which is swallowed) |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with an empty body |
+| GET / POST | Address length differs from all three supported lengths | `{"result": false, "message": "Length error"}` |
+| GET / POST | Missing address, decoding failure, invalid prefix or bad checksum | `{"result": false, "message": "Invalid address"}` |
+| POST | Malformed JSON body | HTTP 200 with an empty body |

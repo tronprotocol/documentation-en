@@ -2,18 +2,18 @@
 
 Look up a single TRC-10 by name. **Note**: since the `ALLOW_SAME_TOKEN_NAME` proposal, names are no longer unique — this endpoint errors when duplicates exist; prefer [`/wallet/getassetissuebyid`](getassetissuebyid.md) or [`/wallet/getassetissuelistbyname`](getassetissuelistbyname.md).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAssetIssueByNameServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAssetIssueByNameServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getassetissuebyname`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `value` | GET | string | Yes | Token name (UTF-8 encoded as hex) |
-| `value` | POST | string | No | Token name; omitted uses an empty value and normally returns `{}` when `visible=false` |
+| `value` | GET | string | Yes | Token name as UTF-8 hex when `visible=false` or plain text when `visible=true` |
+| `value` | POST | string | No | Same encoding as GET. If omitted, returns `{}` when `visible=false` |
 | `visible` | GET / POST | bool | No | Format for addresses and text fields |
 
 Example:
@@ -58,8 +58,9 @@ Returns `{}` if not found.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `value` is not valid hex | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : exception decoding Hex string: <details>"}` |
-| GET / POST | More than one token with this name (after `ALLOW_SAME_TOKEN_NAME`) | `{"Error": "class org.tron.core.exception.NonUniqueObjectException : To get more than one asset, please use getAssetIssueById syntax"}` |
-| POST | Request body is not valid JSON (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET / POST | `value` cannot be decoded as hex (`visible=false`) or is missing (`visible=true`) | `{"Error": "internal server error"}` |
+| GET / POST | More than one token with this name (after `ALLOW_SAME_TOKEN_NAME`) | `{"Error": "To get more than one asset, please use getAssetIssueById syntax"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

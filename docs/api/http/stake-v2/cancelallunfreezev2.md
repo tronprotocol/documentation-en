@@ -2,7 +2,7 @@
 
 Cancel all pending unfreeze requests on the account; pending portions go back to frozen state, matured portions are auto-withdrawn to balance.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/CancelAllUnfreezeV2Servlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/CancelAllUnfreezeV2Servlet.java`
 - Method: `POST`
 - Contract: `protocol.CancelAllUnfreezeV2Contract`
 
@@ -11,7 +11,7 @@ Cancel all pending unfreeze requests on the account; pending portions go back to
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_address` | string | Yes | Account address |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -30,10 +30,10 @@ curl --request POST \
 
 ## Response
 
-Before construction, the validator checks the account has pending unfreeze entries. The example account has none; the actual Nile response is:
+If the account has no unfreeze entries, the node returns the following error.
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : No unfreezeV2 list to cancel"}
+{"Error": "No unfreezeV2 list to cancel"}
 ```
 
 When validation passes, returns an unsigned `protocol.Transaction`. Structure outline (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
@@ -67,10 +67,13 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Chain parameter #77 `ALLOW_CANCEL_ALL_UNFREEZE_V2` is not `1`, or #70 `UNFREEZE_DELAY_DAYS` is not greater than `0` | `{"Error": "class org.tron.core.exception.ContractValidateException : Not support CancelAllUnfreezeV2 transaction, need to be opened by the committee"}` |
-| Invalid `owner_address` | `{"Error": "... : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] not exists"}` |
-| No pending unfreeze entries | `{"Error": "... : No unfreezeV2 list to cancel"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Chain parameter #77 `ALLOW_CANCEL_ALL_UNFREEZE_V2` is not `1`, or #70 `UNFREEZE_DELAY_DAYS` is `0` or less | `{"Error": "Not support CancelAllUnfreezeV2 transaction, need to be opened by the committee"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] not exists"}` |
+| The unfreeze list is empty | `{"Error": "No unfreezeV2 list to cancel"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

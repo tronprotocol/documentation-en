@@ -2,7 +2,7 @@
 
 Update a TRC-10 token's description, URL, and bandwidth limits (issuer-only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UpdateAssetServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UpdateAssetServlet.java`
 - Method: `POST`
 - Contract: `protocol.UpdateAssetContract` (`asset_issue_contract.proto`)
 
@@ -15,7 +15,7 @@ Update a TRC-10 token's description, URL, and bandwidth limits (issuer-only).
 | `url` | string | Yes | New URL (UTF-8 hex); an omitted value defaults to empty and fails URL validation |
 | `new_limit` | int64 | No | Per-account free bandwidth quota |
 | `new_public_limit` | int64 | No | Public free bandwidth quota |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Format for addresses and text fields |
 
 Example:
@@ -75,15 +75,18 @@ Response example (`txID`, `ref_block_*`, `expiration`, `timestamp`, and `raw_dat
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress"}` |
-| Account does not exist | `{"Error": "... : Account does not exist"}` |
-| Account has not issued any token (V1) | `{"Error": "... : Account has not issued any asset"}` |
-| Token not found in AssetIssueStore (V1) | `{"Error": "... : Asset is not existed in AssetIssueStore"}` |
-| Token not found in AssetIssueV2Store | `{"Error": "... : Asset is not existed in AssetIssueV2Store"}` |
-| Invalid `url` | `{"Error": "... : Invalid url"}` |
-| Invalid `description` | `{"Error": "... : Invalid description"}` |
-| Invalid `new_limit` | `{"Error": "... : Invalid FreeAssetNetLimit"}` |
-| Invalid `new_public_limit` | `{"Error": "... : Invalid PublicFreeAssetNetLimit"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Invalid `owner_address` | `{"Error": "Invalid ownerAddress"}` |
+| Account does not exist | `{"Error": "Account does not exist"}` |
+| Account has not issued any token | `{"Error": "Account has not issued any asset"}` |
+| Token not found in AssetIssueStore (V1) | `{"Error": "Asset is not existed in AssetIssueStore"}` |
+| Token not found in AssetIssueV2Store | `{"Error": "Asset is not existed in AssetIssueV2Store"}` |
+| Invalid `url` | `{"Error": "Invalid url"}` |
+| Invalid `description` | `{"Error": "Invalid description"}` |
+| Invalid `new_limit` | `{"Error": "Invalid FreeAssetNetLimit"}` |
+| Invalid `new_public_limit` | `{"Error": "Invalid PublicFreeAssetNetLimit"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

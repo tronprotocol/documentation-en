@@ -4,7 +4,7 @@
 
 Unfreeze matured Stake 1.0 assets.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/UnFreezeBalanceServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/UnFreezeBalanceServlet.java`
 - Method: `POST`
 - Contract: `protocol.UnfreezeBalanceContract`
 
@@ -15,10 +15,10 @@ Unfreeze matured Stake 1.0 assets.
 | `owner_address` | string | Yes | Account to unfreeze |
 | `resource` | enum | No | `BANDWIDTH` / `ENERGY`; `TRON_POWER` is also accepted when the chain enables the new resource model. Default `BANDWIDTH` |
 | `receiver_address` | string | No | Delegation target address (when undelegating) |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
-`TRON_POWER` can unfreeze a legacy TronPower freeze only when the chain enables `supportAllowNewResourceModel()`; otherwise it is rejected. This resource parsing rule is separate from the interface-level Stake 1.0/Stake 2.0 availability check.
+Use `TRON_POWER` only for the owner's stake when the new resource model is enabled. Delegated stakes support `BANDWIDTH` and `ENERGY`.
 
 Example:
 
@@ -37,10 +37,10 @@ curl --request POST \
 
 ## Response
 
-Before construction, the validator checks that the account has matured V1 freeze/delegation records. The example account has no V1 freeze on BANDWIDTH; the actual Nile response is:
+If the account has no Stake 1.0 balance frozen for Bandwidth, the example request returns the following error.
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : no frozenBalance(BANDWIDTH)"}
+{"Error": "no frozenBalance(BANDWIDTH)"}
 ```
 
 When validation passes, returns an unsigned `protocol.Transaction`. Structure outline (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
@@ -54,8 +54,7 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
       {
         "parameter": {
           "value": {
-              "owner_address": "41dd791d6b49e190062d650e6a23c575510d35f2f9",
-              "resource":      "BANDWIDTH"
+              "owner_address": "41dd791d6b49e190062d650e6a23c575510d35f2f9"
           },
           "type_url": "type.googleapis.com/protocol.UnfreezeBalanceContract"
         },
@@ -75,22 +74,26 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| `owner_address` is not a valid 21-byte address | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| `owner_address` does not exist on chain | `{"Error": "class org.tron.core.exception.ContractValidateException : Account[<addr>] does not exist"}` |
-| `receiver_address == owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : receiverAddress must not be the same as ownerAddress"}` |
-| `receiver_address` is not a valid 21-byte address | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid receiverAddress"}` |
-| `receiver_address` is set but `AllowTvmConstantinople=0` and the receiver account does not exist | `{"Error": "class org.tron.core.exception.ContractValidateException : Receiver Account[<addr>] does not exist"}` |
-| `receiver_address` is set but no delegation record exists from owner→receiver | `{"Error": "class org.tron.core.exception.ContractValidateException : delegated Resource does not exist"}` |
-| Undelegating `BANDWIDTH` but the delegation record's bandwidth frozen amount is 0 | `{"Error": "class org.tron.core.exception.ContractValidateException : no delegatedFrozenBalance(BANDWIDTH)"}` |
-| Undelegating `ENERGY` but the delegation record's energy frozen amount is 0 | `{"Error": "class org.tron.core.exception.ContractValidateException : no delegateFrozenBalance(Energy)"}` |
-| Receiver's recorded acquired delegated frozen balance (sun) is below this delegation's frozen balance; checked when `AllowTvmConstantinople=0`, or when `AllowTvmSolidity059!=1` and the receiver exists and is not a contract | `{"Error": "class org.tron.core.exception.ContractValidateException : AcquiredDelegatedFrozenBalanceFor<Resource>[<X>] < delegated<Resource>[<Y>]"}` |
-| Undelegating but the delegation has not yet matured | `{"Error": "class org.tron.core.exception.ContractValidateException : It's not time to unfreeze."}` |
-| Self-unfreeze `BANDWIDTH` but no BANDWIDTH freeze on the account | `{"Error": "class org.tron.core.exception.ContractValidateException : no frozenBalance(BANDWIDTH)"}` |
-| Self-unfreeze `BANDWIDTH` but none of the records have matured | `{"Error": "class org.tron.core.exception.ContractValidateException : It's not time to unfreeze(BANDWIDTH)."}` |
-| Self-unfreeze `ENERGY` but no ENERGY freeze on the account | `{"Error": "class org.tron.core.exception.ContractValidateException : no frozenBalance(Energy)"}` |
-| Self-unfreeze `ENERGY` but not yet matured | `{"Error": "class org.tron.core.exception.ContractValidateException : It's not time to unfreeze(Energy)."}` |
-| Self-unfreeze `TRON_POWER` (only when `AllowNewResourceModel` is enabled) but no TronPower freeze / not yet matured | `{"Error": "class org.tron.core.exception.ContractValidateException : no frozenBalance(TronPower)"}` or `... It's not time to unfreeze(TronPower).` |
-| Invalid `resource` | `{"Error": "class org.tron.core.exception.ContractValidateException : ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` (with `AllowNewResourceModel` enabled: `... [BANDWIDTH、Energy、TRON_POWER]`) |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Protobuf decoding fails, including for an unknown `resource` name or number | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| `owner_address` is not a valid 21-byte address | `{"Error": "Invalid address"}` |
+| `owner_address` does not exist on chain | `{"Error": "Account[<addr>] does not exist"}` |
+| `receiver_address == owner_address` | `{"Error": "receiverAddress must not be the same as ownerAddress"}` |
+| `receiver_address` is not a valid 21-byte address | `{"Error": "Invalid receiverAddress"}` |
+| `receiver_address` is set but `AllowTvmConstantinople=0` and the receiver account does not exist | `{"Error": "Receiver Account[<addr>] does not exist"}` |
+| `receiver_address` is set but no delegation record exists from owner→receiver | `{"Error": "delegated Resource does not exist"}` |
+| Undelegating `BANDWIDTH` but the delegation record's bandwidth frozen amount is 0 | `{"Error": "no delegatedFrozenBalance(BANDWIDTH)"}` |
+| Undelegating `ENERGY` but the delegation record's energy frozen amount is 0 | `{"Error": "no delegateFrozenBalance(Energy)"}` |
+| The receiver's recorded delegated balance is below the delegated amount. This check applies when `AllowTvmConstantinople=0` or when `AllowTvmSolidity059!=1` and the receiver is an existing non-contract account. | `{"Error": "AcquiredDelegatedFrozenBalanceFor<Resource>[<X>] < delegated<Resource>[<Y>]"}` |
+| Undelegating but the delegation has not yet matured | `{"Error": "It's not time to unfreeze."}` |
+| Self-unfreeze `BANDWIDTH` but no BANDWIDTH freeze on the account | `{"Error": "no frozenBalance(BANDWIDTH)"}` |
+| Self-unfreeze `BANDWIDTH` but none of the records have matured | `{"Error": "It's not time to unfreeze(BANDWIDTH)."}` |
+| Self-unfreeze `ENERGY` but no ENERGY freeze on the account | `{"Error": "no frozenBalance(Energy)"}` |
+| Self-unfreeze `ENERGY` but not yet matured | `{"Error": "It's not time to unfreeze(Energy)."}` |
+| No frozen TRON Power under the new resource model | `{"Error": "no frozenBalance(TronPower)"}` |
+| The TRON Power stake has not matured | `{"Error": "It's not time to unfreeze(TronPower)."}` |
+| `resource = TRON_POWER` for an existing delegation, or for a self-stake when the new resource model is disabled | `{"Error": "ResourceCode error.valid ResourceCode[BANDWIDTH、Energy]"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

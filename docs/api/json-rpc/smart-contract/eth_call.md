@@ -16,7 +16,7 @@ Read-only call to a smart contract (no on-chain effect, no energy consumed).
 
 | Field | Default | Description |
 |---|---|---|
-| `from` | `0x0000000000000000000000000000000000000000` | Caller address |
+| `from` | `0x0000000000000000000000000000000000000000` | Caller address. An explicit `null` preserves the default |
 | `to` | required | Contract address |
 | `value` | `""` | callValue sent to the contract (sun, hex) |
 | `data` | `null` | calldata (4-byte selector + abi-encoded args) |
@@ -63,17 +63,19 @@ positive value sets a constant-call-only deadline in milliseconds.
 
 | Trigger | Code | message |
 |---|---|---|
+| `params[0]` is `null` and both parameters are present | `-32602` | `invalid params` |
 | `params[1]` is neither a string nor an object | `-32600` | `invalid json request` |
 | `params[1]` object form has neither `blockNumber` nor `blockHash` | `-32600` | `invalid json request` |
 | `blockNumber` in `params[1]` is not a valid non-negative hex/decimal height | `-32602` | `invalid block number` |
 | `blockHash` in `params[1]` does not match `(0x)?[0-9a-fA-F]{64}` | `-32602` | `invalid hash value` |
 | The block specified in `params[1]` does not exist | `-32000` | `header not found` or `header for hash not found` |
-| `params[1]` tag is `earliest` / `pending` / `finalized` / `safe` | `-32602` | `TAG [earliest \| pending \| finalized \| safe] not supported` |
+| `params[1]` tag is `earliest` / `pending` / `finalized` / `safe` | `-32602` | <code>TAG [earliest &#124; pending &#124; finalized &#124; safe] not supported</code> |
 | string `params[1]` is a specific hex or decimal height (even if valid) | `-32602` | `QUANTITY not supported, just support TAG as latest` |
 | `from` / `to` address is invalid | `-32602` | passes through the message |
 | `input` is not strict hex | `-32602` | passes through `JsonRpcApiUtil.requireValidHex` validation message |
 | `data` is not valid lenient hex | `-32602` | passes through `JsonRpcApiUtil.requireValidHex` validation message |
 | `value` is not valid hex | `-32602` | `invalid param value: invalid hex number` |
 | Contract validation fails (e.g. `to` is not a contract, args don't match, etc.) | `-32600` | passes through `ContractValidateException` message (fallback `Contract validate error : ` if no message) |
-| EVM execution `REVERT` | `-32000` | Execution message; a non-empty, decodable `Error(string)` reason is appended only when its ABI payload is at most 4096 bytes. Non-empty revert bytes are returned as hex in `error.data`; with no bytes, `error.data` uses the default string `"{}"` |
+| Contract execution returns `REVERT` | `3` | `REVERT opcode executed`. The node appends `: <reason>` if it can decode a non-empty `Error(string)` reason from an ABI payload of at most 4096 bytes (excluding the selector). `error.data` contains the hex-encoded revert bytes, or `"0x"` for empty data |
+| Contract execution fails without `REVERT` (e.g. out of energy) | `-32000` | Execution message. `error.data` contains any returned bytes as hex, or the default string `"{}"` if there are none |
 | Other exceptions during constant-call processing | `-32000` | passes through message (double quotes are replaced with single quotes) |

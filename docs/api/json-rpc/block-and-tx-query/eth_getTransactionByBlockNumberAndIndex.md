@@ -22,6 +22,8 @@ curl -X POST https://nile.trongrid.io/jsonrpc \
 
 `TransactionResult` (fields described in [`eth_getTransactionByHash`](eth_getTransactionByHash.md)); returns `null` if the block does not exist or the index is out of range.
 
+On a Lite FullNode, [`earliest` depends on receipt storage](../index.md#historical-queries). Use `0x0` to query a transaction in the genesis block.
+
 The example below is the real response captured from the Nile testnet curl above (same contract call shown in [`eth_getTransactionByHash`](eth_getTransactionByHash.md)):
 
 ```json
@@ -55,3 +57,4 @@ The example below is the real response captured from the Nile testnet curl above
 | `params[0]` is `pending` or `safe` | `-32602` | `TAG pending not supported` or `TAG safe not supported` |
 | `params[0]` is neither a valid non-negative hex/decimal height nor a valid tag | `-32602` | `invalid block number` |
 | `params[1]` is not valid hex | `-32602` | `invalid index value` |
+| The requested height is above zero but below the first retained non-genesis height on a Lite FullNode | `4444` | `Pruned history unavailable` |

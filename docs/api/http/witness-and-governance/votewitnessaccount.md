@@ -1,8 +1,8 @@
 # /wallet/votewitnessaccount
 
-Vote for Super Representatives (SRs). Each call replaces all current votes from the account.
+Build an unsigned transaction to vote for Super Representative (SR) candidates. When executed, the transaction replaces all of the account’s previous votes.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/VoteWitnessAccountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/VoteWitnessAccountServlet.java`
 - Method: `POST`
 - Contract: `protocol.VoteWitnessContract` (`witness_contract.proto`)
 
@@ -11,10 +11,10 @@ Vote for Super Representatives (SRs). Each call replaces all current votes from 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `owner_address` | string | Yes | Voter account address |
-| `votes` | array<Vote> | Yes | Vote list |
+| `votes` | `array<Vote>` | Yes | Vote list (1–30 entries) |
 | `votes[].vote_address` | string | Yes | SR candidate address |
-| `votes[].vote_count` | int64 | Yes | Vote count (consumes TRON Power) |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `votes[].vote_count` | int64 | Yes | Positive vote count. Each vote requires 1 TRON Power. |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -39,10 +39,10 @@ curl --request POST \
 
 ## Response
 
-The validator checks that the account's current TRON Power covers the total votes; an account that has not staked TRX cannot vote. The example account has 0 TRON Power; the actual Nile response is:
+The total number of votes must not exceed the account's TRON Power. If the account has no TRON Power, the example request for 100 votes fails. The error shows the total vote count multiplied by 1,000,000.
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : The total number of votes[100000000] is greater than the tronPower[0]"}
+{"Error": "The total number of votes[100000000] is greater than the tronPower[0]"}
 ```
 
 When validation passes, returns an unsigned `protocol.Transaction`. Structure outline (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
@@ -82,16 +82,18 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| `votes` list is empty | `{"Error": "... : VoteNumber must more than 0"}` |
-| `votes` length exceeds `MAX_VOTE_NUMBER` | `{"Error": "... : VoteNumber more than maxVoteNumber <N>"}` |
-| Invalid `votes[].vote_address` | `{"Error": "... : Invalid vote address!"}` |
-| `votes[].vote_count <= 0` | `{"Error": "... : vote count must be greater than 0"}` |
-| Candidate address has no corresponding account | `{"Error": "... : Account[<address>] not exists"}` |
-| Candidate is not an SR | `{"Error": "... : Witness[<address>] not exists"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] not exists"}` |
-| Total votes exceeds account TRON Power | `{"Error": "... : The total number of votes[<n>] is greater than the tronPower[<m>]"}` |
-| Vote count accumulation overflow | `{"Error": "... : <ArithmeticException message>"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| `votes` list is empty | `{"Error": "VoteNumber must more than 0"}` |
+| `votes` has more than 30 entries | `{"Error": "VoteNumber more than maxVoteNumber 30"}` |
+| Decoded `votes[].vote_address` is invalid | `{"Error": "Invalid vote address!"}` |
+| `votes[].vote_count <= 0` | `{"Error": "vote count must be greater than 0"}` |
+| Candidate address has no corresponding account | `{"Error": "Account[<address>] not exists"}` |
+| Address is not an SR candidate | `{"Error": "Witness[<address>] not exists"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] not exists"}` |
+| Total votes exceed the account's TRON Power | `{"Error": "The total number of votes[<n>] is greater than the tronPower[<m>]"}` |
+| Overflow when adding the votes or multiplying the total by 1,000,000 | `{"Error": "<overflow message>"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

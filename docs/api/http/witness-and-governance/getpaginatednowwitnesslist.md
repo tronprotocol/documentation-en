@@ -2,20 +2,20 @@
 
 Paginated query of all SR candidates, sorted by their current vote totals. These totals include vote changes in the current cycle; the results are not restricted to the 27 active SRs or to candidates with `isJobs=true`.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetPaginatedNowWitnessListServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetPaginatedNowWitnessListServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.WitnessList`
 - Solidity endpoint: `/walletsolidity/getpaginatednowwitnesslist`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `offset` | GET | int64 | Yes | Starting offset; omission reaches `Long.parseLong(null)` and fails |
+| `offset` | GET | int64 | Yes | Starting offset |
 | `offset` | POST | int64 | No | Starting offset; Protobuf default is `0` |
-| `limit` | GET | int64 | Yes | Page size, capped at 1000; omission reaches `Long.parseLong(null)` and fails |
+| `limit` | GET | int64 | Yes | Page size, capped at 1000 |
 | `limit` | POST | int64 | No | Page size, capped at 1000; Protobuf default is `0`, which returns `{}` |
 | `visible` | GET / POST | bool | No | Address format |
 
@@ -72,8 +72,10 @@ Response example (Nile, limit=2; `voteCount`, `latestBlockNum`, `latestSlotNum` 
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET | `offset` / `limit` is not numeric (GET) | `{"Error": "class java.lang.NumberFormatException : <message>"}` |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | Called against the fullnode HEAD cursor during a maintenance period (non-solidity) | `{"Error": "class org.tron.core.exception.MaintenanceUnavailableException : Service temporarily unavailable during maintenance period. Please try again later."}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET | `offset` or `limit` is missing or cannot be parsed as an int64 | `{"Error": "internal server error"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| POST | Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| GET / POST | The FullNode queries the latest block state during maintenance | `{"Error": "Service temporarily unavailable during maintenance period. Please try again later."}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

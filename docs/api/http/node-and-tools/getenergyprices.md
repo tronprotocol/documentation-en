@@ -1,8 +1,8 @@
 # /wallet/getenergyprices
 
-Get historical energy unit prices (a new entry is appended after each governance proposal change).
+Get historical energy unit prices.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetEnergyPricesServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetEnergyPricesServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.PricesResponseMessage`
 - Solidity endpoint: `/walletsolidity/getenergyprices`
@@ -37,6 +37,6 @@ Response example:
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 from the shared handler |
 | GET / POST | Failed to read price history | `{}` |
-| GET / POST | Other exceptions propagated to the servlet, such as serialization failures | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Other exceptions propagated to the servlet, such as serialization failures | `{"Error": "internal server error"}` |

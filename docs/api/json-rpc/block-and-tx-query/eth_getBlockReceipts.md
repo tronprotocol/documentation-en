@@ -23,9 +23,11 @@ An array of `TransactionReceipt` (fields described in [`eth_getTransactionReceip
 
 Special cases:
 
-- Block does not exist → `null`
-- **Block 0 (genesis)** → `null`
-- Block has been pruned by a lite fullnode → `null`
+- Block not found (e.g. a future height or the hash of a pruned block) → `null`
+- **Block 0 (genesis, `0x0`)** → `null`, even when receipt storage is disabled
+- Pruned block height on a Lite FullNode → error `4444`
+
+On a Lite FullNode, [`earliest` depends on receipt storage](../index.md#historical-queries).
 
 > **Note**: To parse `logs` from the returned receipts, please ensure each receipt's `status` is `"0x1"` (success) first — this alignment is recommended for data consistency.
 
@@ -97,4 +99,7 @@ The example below is the real response captured from the Nile testnet curl above
 |---|---|---|
 | `params[0]` is neither a strict 32-byte hex hash nor a valid non-negative hex/decimal height or tag | `-32602` | `invalid block number` |
 | `params[0]` is `pending` or `safe` | `-32602` | `TAG pending not supported` or `TAG safe not supported` |
+| The requested height is above zero but below the first retained non-genesis height on a Lite FullNode | `4444` | `Pruned history unavailable` |
+| The non-genesis block found by height, tag, or hash predates the Lite FullNode's earliest retained receipts | `4444` | `Pruned history unavailable` |
+| `storage.transHistory.switch` is `"off"` on a FullNode or Lite FullNode and the requested block exists at a height above zero | `4444` | `Pruned history unavailable` |
 | Block transaction list and `TransactionInfoList` lengths mismatch (should not happen; defensive check only) | `-32000` | `TransactionList size mismatch: block has %d transactions, but transactionInfoList has %d` |

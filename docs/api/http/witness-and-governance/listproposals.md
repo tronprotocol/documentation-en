@@ -2,13 +2,13 @@
 
 Get the list of all proposals.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ListProposalsServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ListProposalsServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.ProposalList`
 
 ## Request parameters
 
-Both GET and POST read these fields from URL query parameters; the servlet does not parse the POST body.
+For both GET and POST, pass `visible` in the URL query. The servlet does not parse a JSON request body.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
@@ -25,9 +25,9 @@ curl --request POST \
 
 | Field | Type | Description |
 |---|---|---|
-| `proposals` | repeated Proposal | Proposal list (same structure as [`/wallet/getproposalbyid`](getproposalbyid.md)) |
+| `proposals` | repeated Proposal | Proposals in descending order of creation time (same structure as [`/wallet/getproposalbyid`](getproposalbyid.md)) |
 
-Response example (Nile currently has 20000+ proposals, only the first one from genesis is shown; `approvals` truncated):
+Response example (Nile, only proposal `1` and one of its approvals shown):
 
 ```json
 {
@@ -43,11 +43,9 @@ Response example (Nile currently has 20000+ proposals, only the first one from g
       "create_time": 1572596523000,
       "approvals": [
         "41217179d498883cdbda5699402905d1feb258796c"
-        /* ... other SRs */
       ],
       "state": "APPROVED"
     }
-    /* ... other proposals */
   ]
 }
 ```
@@ -56,5 +54,5 @@ Response example (Nile currently has 20000+ proposals, only the first one from g
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Internal node error (failed to read Proposal storage) | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 from the shared handler |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

@@ -2,20 +2,19 @@
 
 Query the maximum amount of resource an account can currently delegate (Stake 2.0).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetCanDelegatedMaxSizeServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetCanDelegatedMaxSizeServlet.java`
 - Method: `GET` / `POST`
 - Response: `api.CanDelegatedMaxSizeResponseMessage`
 - Solidity endpoint: `/walletsolidity/getcandelegatedmaxsize`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form. Both methods return `{}` if `owner_address` is missing.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `owner_address` | GET | string | Yes | Account address |
-| `owner_address` | POST | string | No | Account address; omitted uses empty bytes and returns the default result |
-| `type` | GET / POST | int32 | No | Resource type: `0`=BANDWIDTH (default), `1`=ENERGY |
+| `owner_address` | GET / POST | string | No | Account address |
+| `type` | GET / POST | int32 | No | `0` for Bandwidth (default) or `1` for Energy. Other int32 values return `{}`. |
 | `visible` | GET / POST | bool | No | Address format |
 
 Example:
@@ -36,21 +35,32 @@ curl --request POST \
 
 | Field | Type | Description |
 |---|---|---|
-| `max_size` | int64 | Maximum frozen amount that can be delegated (sun) |
+| `max_size` | int64 | Maximum frozen amount that can be delegated (sun). The node omits `max_size` if less than 1 TRX is available. |
 
-Response example (account has 0 delegatable ENERGY; proto default is not serialized, returns empty `{}`; when there is delegatable resource it looks like `{"max_size": 5000000000}`):
+With less than 1 TRX available for delegation, the node returns an empty object.
 
 ```json
 {}
+```
+
+With 5,000 TRX available for delegation, the node returns the amount in sun.
+
+```json
+{"max_size": 5000000000}
 ```
 
 ### Error responses
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET | `type` is not numeric (GET) | `{"Error": "class java.lang.NumberFormatException : <message>"}` |
-| GET / POST | `owner_address` is not valid base58check (`visible=true`) | GET: non-base58 characters throw `{"Error": "class java.lang.IllegalArgumentException : <details>"}` only when the input is exactly 34 characters long. Incorrect input length, bad checksum, or an invalid decoded address causes `Util.getHexAddress` to return an empty hex string, so no account is found and `{}` is returned. POST (via `JsonFormat.merge`): illegal characters, bad checksum, or invalid address length return `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <pos>: invalid address for field: <fully-qualified proto field>"}` |
-| GET / POST | `owner_address` is not valid hex (`visible=false`) | `{"Error": "class org.bouncycastle.util.encoders.DecoderException : <message>"}` (GET); `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <message>"}` (POST) |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| GET | `type` cannot be parsed as an int32 | `{"Error": "internal server error"}` |
+| GET | `visible=true` and a 34-character address contains an invalid Base58 character | `{"Error": "INVALID address"}` |
+| GET | `visible=true` and the address has an invalid length, checksum or decoded prefix | `{}` |
+| GET | `visible=false` and the address cannot be decoded as hex | `{"Error": "internal server error"}` |
+| POST | Invalid Base58Check in `owner_address` (`visible=true`): illegal characters, invalid length, a bad checksum, or an invalid decoded prefix | `{"Error": "<line>:<column>: invalid address for field: protocol.CanDelegatedMaxSizeRequestMessage.owner_address"}` |
+| POST | `visible=false` and the address cannot be decoded as hex | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| POST | Other protobuf field decoding error | `{"Error": "<decoder message>"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

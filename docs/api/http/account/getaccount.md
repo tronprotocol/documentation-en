@@ -2,13 +2,13 @@
 
 Query account information.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetAccountServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetAccountServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getaccount`
 
 ## Request parameters
 
-GET reads these fields from URL query parameters; POST reads them from a JSON request body.
+GET reads these fields from URL query parameters. POST accepts a JSON request body or an `application/x-www-form-urlencoded` form.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
@@ -109,8 +109,10 @@ Returns `{}` if `address` is missing or the account does not exist.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | `address` is not valid hex (`visible=false`) | `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <pos>: INVALID hex String"}` |
-| GET / POST | `address` is not valid base58check (`visible=true`) | Illegal characters, invalid length, or a bad checksum → `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <pos>: invalid address for field: protocol.Account.address"}` (GET wraps `address` into JSON and uses the same `JsonFormat.merge` path as POST) |
-| POST | Request body is not valid JSON / field type mismatch (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET / POST | `address` cannot be decoded as hex (`visible=false`) | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| GET / POST | Invalid Base58Check `address` (`visible=true`): illegal characters, invalid length, incorrect prefix, or a bad checksum | `{"Error": "<line>:<column>: invalid address for field: protocol.Account.address"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| POST | Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| POST | Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

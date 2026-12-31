@@ -2,7 +2,7 @@
 
 Participate in a TRC-10 fundraising (buy with TRX).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ParticipateAssetIssueServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ParticipateAssetIssueServlet.java`
 - Method: `POST`
 - Contract: `protocol.ParticipateAssetIssueContract` (`asset_issue_contract.proto`)
 
@@ -14,7 +14,7 @@ Participate in a TRC-10 fundraising (buy with TRX).
 | `to_address` | string | Yes | Token issuer address |
 | `asset_name` | string | Yes | Token id (since the `ALLOW_SAME_TOKEN_NAME` proposal, this is the token id as a string, e.g. `1000001`, encoded as UTF-8 hex) |
 | `amount` | int64 | Yes | TRX paid, in sun |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Format for addresses and text fields |
 
 Constraints: must fall within `[start_time, end_time)`; the token amount received is `floor(amount * num / trx_num)` in token base units, with `amount` and `trx_num` in sun. A nonzero remainder is discarded while the full `amount` is paid; the purchase fails if the rounded-down token amount is zero or the multiplication overflows an int64.
@@ -74,19 +74,21 @@ Response example (`asset_name` `31303035343136` decodes to token id `1005416`; `
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid ownerAddress"}` |
-| Invalid `to_address` | `{"Error": "... : Invalid toAddress"}` |
-| `amount <= 0` | `{"Error": "... : Amount must greater than 0!"}` |
-| owner == to | `{"Error": "... : Cannot participate asset Issue yourself !"}` |
-| owner account does not exist | `{"Error": "... : Account does not exist!"}` |
-| owner balance is insufficient for amount + fee | `{"Error": "... : No enough balance !"}` |
-| Token does not exist | `{"Error": "... : No asset named <name>"}` |
-| `to_address` is not the issuer of this token | `{"Error": "... : The asset is not issued by <toAddress hex>"}` |
-| Outside fundraising window | `{"Error": "... : No longer valid period!"}` |
-| `floor(amount * num / trx_num) <= 0` | `{"Error": "... : Can not process the exchange!"}` |
-| `amount * num` overflows int64 | `{"Error": "class org.tron.core.exception.ContractValidateException : long overflow"}` |
-| `to_address` account does not exist | `{"Error": "... : To account does not exist!"}` |
-| Issuer's remaining distributable balance is insufficient | `{"Error": "... : Asset balance is not enough !"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Invalid `owner_address` | `{"Error": "Invalid ownerAddress"}` |
+| Invalid `to_address` | `{"Error": "Invalid toAddress"}` |
+| `amount <= 0` | `{"Error": "Amount must greater than 0!"}` |
+| owner == to | `{"Error": "Cannot participate asset Issue yourself !"}` |
+| owner account does not exist | `{"Error": "Account does not exist!"}` |
+| owner balance is insufficient for amount + fee | `{"Error": "No enough balance !"}` |
+| Token does not exist | `{"Error": "No asset named <name>"}` |
+| `to_address` is not the issuer of this token | `{"Error": "The asset is not issued by <toAddress hex>"}` |
+| Outside fundraising window | `{"Error": "No longer valid period!"}` |
+| `floor(amount * num / trx_num) <= 0` | `{"Error": "Can not process the exchange!"}` |
+| `amount * num` overflows `int64` | `{"Error": "long overflow"}` |
+| `to_address` account does not exist | `{"Error": "To account does not exist!"}` |
+| Issuer's remaining distributable balance is insufficient | `{"Error": "Asset balance is not enough !"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

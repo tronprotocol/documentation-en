@@ -2,7 +2,7 @@
 
 Validate a partially-signed multi-sig transaction; returns the current weight and whether it has reached the threshold.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetTransactionSignWeightServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetTransactionSignWeightServlet.java`
 - Method: `POST`
 - Response: `api.TransactionSignWeight` (`api.proto`)
 
@@ -12,9 +12,9 @@ Pass the JSON form of `protocol.Transaction` directly (with the collected `signa
 
 | Field | Type | Required | Description |
 |---|---|---|---|
-| `raw_data` | object | Yes | Same as `createtransaction` response |
+| `raw_data` | object | Yes | Same as the [`createtransaction`](createtransaction.md) response. `raw_data.contract` must contain exactly one contract |
 | `raw_data_hex` | string | No (node ignores) | Same as [`broadcasttransaction`](broadcasttransaction.md): client display helper, not used for signature verification |
-| `signature` | string[] | No | Collected signatures; when omitted, the request is still parsed and `current_weight` remains `0` |
+| `signature` | string[] | No | Each hex signature must decode to `65`–`68` bytes. If omitted, `current_weight` remains `0` |
 | `visible` | bool | No | Controls address / bytes-field formatting; `result.message` is a protobuf string and remains JSON text regardless of `visible` |
 
 Example: the request body is a Transaction JSON with `signature`, structured the same as [`/wallet/broadcasttransaction`](broadcasttransaction.md).
@@ -33,7 +33,7 @@ curl --request POST \
 '
 ```
 
-> The above is a placeholder. A real weight calculation normally uses a signed multi-sig transaction JSON, but the endpoint also accepts an empty or omitted `signature` array and reports `current_weight=0` together with the permission result.
+> The above is a placeholder. The endpoint also accepts an empty or omitted `signature` array. In that case, `current_weight` defaults to `0` and is omitted from JSON.
 
 ## Response
 
@@ -43,7 +43,7 @@ curl --request POST \
 | `current_weight` | int64 | Currently accumulated weight |
 | `result.code` | enum | `ENOUGH_PERMISSION` / `NOT_ENOUGH_PERMISSION` / `SIGNATURE_FORMAT_ERROR` / `COMPUTE_ADDRESS_ERROR` / `PERMISSION_ERROR` / `OTHER_ERROR` |
 | `result.message` | string | Error description as JSON text, independent of `visible` |
-| `transaction` | TransactionExtention | The submitted transaction with its collected signatures |
+| `transaction` | TransactionExtention | The submitted transaction with the original signature bytes, even if address recovery or permission checks fail. Early errors below omit this field |
 | `approved_list` | repeated bytes | base58 address array when `visible=true`; hex (21 bytes, `41` prefix) when `visible=false` |
 
 Response example:
@@ -73,17 +73,28 @@ Response example:
 
 When `current_weight >= permission.threshold`, the result code is `ENOUGH_PERMISSION` (the default enum value, omitted from JSON). This confirms only the selected permission's signature threshold. Broadcast still checks signature length, TAPOS, expiration, and transaction validity.
 
-> Note: after the transaction JSON is decoded, signature-format, address-recovery, and permission-check failures are written into the response's `result.code` / `result.message` (HTTP 200). The table below lists failures that produce `{"Error": ...}`-shaped responses, including invalid signature hex during JSON decoding.
+This query uses strict ECDSA validation to recover signer addresses even when [chain parameter 100](../witness-and-governance/getchainparameters.md) is disabled.
 
 The protobuf JSON parser also accepts a single hex string for `signature` as a one-element list; a non-array value does not always cause a parse error. Use the documented array form for normal requests.
 
 ### Error responses
 
+The node reports validation failures in `result.code` and `result.message` (HTTP 200).
+
+- If `raw_data.contract` has more than one entry or the signature count exceeds the network limit, the node returns `OTHER_ERROR` without `transaction`.
+- If any decoded signature is shorter than `65` bytes or longer than `68` bytes, the node returns `SIGNATURE_FORMAT_ERROR` without `transaction`.
+- After these checks, an empty `raw_data.contract` array returns `OTHER_ERROR` with `Invalid transaction: no valid contract` and includes `transaction`. This also applies if the node drops the only contract because it cannot decode `parameter.value`.
+
+Errors decoding the request body or the outer transaction fields use a top-level `Error` field.
+
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| Missing or null `raw_data` / `raw_data.contract` | `{"Error": "class java.lang.NullPointerException : <message>"}` while accessing the missing object or array |
-| `raw_data` is not an object, or `raw_data.contract` is not an array (excluding JSON strings that can be parsed into the required structure) | `{"Error": "class org.tron.json.JSONException : <message>"}`, for example `Field 'contract' is not an array` |
-| Invalid signature hex or a `raw_data` field value that `JsonFormat.merge` cannot decode | `packTransaction` catches the final `JsonFormat$ParseException` and returns `null`; the downstream operation then returns `{"Error": "class java.lang.NullPointerException : <message>"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Malformed URL-encoded form | `{"Error": "INVALID form body"}` |
+| Missing or null `raw_data` | `{"Error": "Field 'raw_data' is missing"}` |
+| Missing or null `raw_data.contract` | `{"Error": "Field 'contract' is missing"}` |
+| Wrong type for `raw_data` or `raw_data.contract` | For example, `{"Error": "Field 'raw_data' is not an object"}` or `{"Error": "Field 'contract' is not an array"}`. The node also accepts strings containing the expected JSON structure |
+| Invalid signature hex | `{"Error": "<line>:<column>: INVALID hex String"}` |
+| A `raw_data` field fails to decode during the final protobuf parse | `{"Error": "<decoder message>"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

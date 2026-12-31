@@ -102,3 +102,4 @@ The example below is the real response captured from the Nile testnet curl above
 | Trigger | Code | message |
 |---|---|---|
 | `params[0]` does not match `(0x)?[0-9a-fA-F]{64}` | `-32602` | `invalid hash value` |
+| `params[0]` is valid and `params[1]` (`fullTransactionObjects`) is `null` | `-32602` | `invalid params` |

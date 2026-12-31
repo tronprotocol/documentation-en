@@ -15,20 +15,50 @@ Ports can be overridden via `node.jsonrpc.httpFullNodePort` / `node.jsonrpc.http
 
 The URL path is always `/jsonrpc` (see `FullNodeJsonRpcHttpService.java`).
 
+For node administration and peer management, see [Admin JSON-RPC](../../using_javatron/admin_rpc.md). Admin methods use a separate HTTP endpoint or IPC.
+
 ## Protocol conventions
 
-- **Transport**: `POST` only; the request body is in [JSON-RPC 2.0](https://www.jsonrpc.org/specification) format: `{"jsonrpc":"2.0","method":"...","params":[...],"id":1}`.
+Send one UTF-8 JSON document per `POST /jsonrpc` request. The body must contain a single [JSON-RPC 2.0](https://www.jsonrpc.org/specification) request object or a nonempty array of requests. The recommended header is `Content-Type: application/json`.
+
+```json
+{"jsonrpc":"2.0","method":"eth_blockNumber","params":[],"id":1}
+```
+
+- **Request fields**: `jsonrpc` must be the string `"2.0"` and `method` must be a nonempty string. If `params` is present and non-null, it must be an array or object. Follow the method's parameter list.
+- **Request ID**: Use a string or a signed 64-bit integer literal. Omit `id` for a notification. Explicit `null`, `1.0`, and `1e0` are invalid IDs.
 - **JSON request parsing limits**: When parsing JSON requests, the node allows a maximum nesting depth of 20 and at most 100,000 tokens. Requests exceeding either limit fail to parse.
-- **HTTP status code**: after a request reaches `JsonRpcServlet`, JSON-RPC business errors are returned with HTTP 200 and an `error` field in the response body. Transport-layer failures can still return non-200 status codes; for example, an oversized request body may be rejected before servlet dispatch.
 - **Numeric encoding**: response quantities use `0x`-prefixed hex strings. Block-query selectors additionally accept non-negative decimal heights because `JsonRpcApiUtil.parseBlockNumber` supports both decimal and `0x`-prefixed input.
 - **Address encoding**: JSON-RPC state/call/build interfaces accept hexadecimal addresses only: either a 20-byte EVM-style address or a 21-byte Tron address beginning with `41`, with or without `0x`. Base58check (`T...`) is not accepted by `JsonRpcApiUtil.addressCompatibleToByteArray`. Log filters use 20-byte hexadecimal addresses.
 - **Call data fields**: `eth_call`, `eth_estimateGas`, and `buildTransaction` accept both `data` and `input`. `input` follows stricter execution-API hex rules (`0x` prefix, even length; empty string means empty bytes). `data` remains lenient for backward compatibility.
 - **Block tags**: among the common `latest` / `earliest` / `pending` / `finalized` / `safe`, **only a few methods support these tags**:
     - Block-query methods such as `eth_getBlockByNumber` and `eth_getBlockReceipts` accept `latest` / `earliest` / `finalized`; `pending` and `safe` are explicitly unsupported and throw `-32602 TAG pending not supported` or `-32602 TAG safe not supported`.
-    - `eth_getBalance` / `eth_getStorageAt` / `eth_getCode` / `eth_call` **only support `latest`**; `earliest` / `pending` / `finalized` / `safe` raise `-32602 TAG [earliest | pending | finalized | safe] not supported`, and a specific height raises `-32602 QUANTITY not supported, just support TAG as latest`.
+    - For string block selectors, `eth_getBalance` / `eth_getStorageAt` / `eth_getCode` / `eth_call` **only support `latest`**. The tags `earliest` / `pending` / `finalized` / `safe` raise `-32602 TAG [earliest | pending | finalized | safe] not supported`, and a specific height raises `-32602 QUANTITY not supported, just support TAG as latest`. With an object selector, [`eth_call`](smart-contract/eth_call.md) checks that the specified block exists and executes against the latest state.
     - `eth_newFilter` does not support `finalized` (raises `-32602 invalid block range params`), nor `pending` / `safe` (raises the corresponding `TAG ... not supported`).
 
+### Historical queries
+
+For methods that accept `earliest`, a FullNode uses the genesis block. On a [Lite FullNode](../../using_javatron/litefullnode.md#json-rpc-history), the height depends on `storage.transHistory.switch` and the data available at startup.
+
+- `"on"` (default) — The first block with stored receipts, or the startup head height plus one if the receipt store is empty.
+- `"off"` — The first retained block above height zero.
+
+On a Lite FullNode, block queries by number return `4444` (`Pruned history unavailable`) for pruned heights. `eth_getBlockReceipts`, `eth_getLogs`, and `eth_newFilter` also return `4444` when the requested block or range starts before the first available receipts. With receipt storage disabled, these three methods can return `4444` on either node type even for previously stored receipts.
+
+Use `0x0` to request genesis explicitly. Queries limited to genesis are exempt from these history checks.
+
+### Batch requests
+
+Each limit applies only when set to a positive value.
+
+- If a batch exceeds `node.jsonrpc.maxBatchSize`, the node rejects the entire batch with `-32005`.
+- If the combined response exceeds `node.jsonrpc.maxResponseSize`, the node keeps earlier responses and returns `-32003` for the current and subsequent valid requests with an `id`. The current call may already have run. The node skips the remaining calls.
+
 ## Error responses
+
+JSON-RPC errors normally return HTTP 200 with an `error` object. Check `error.code` and `error.message`. The `error.data` field is optional. An oversized request body can return HTTP 413 before reaching the JSON-RPC service.
+
+For `eth_call` and `eth_estimateGas`, code `3` indicates a contract revert. Other execution failures can return `-32000`.
 
 <!-- BEGIN GENERATED JSON-RPC ERROR CATALOG -->
 ### JSON-RPC error catalog
@@ -142,8 +172,8 @@ JSON-RPC limits and filter-related defaults (defined in the `node.jsonrpc` block
 | `maxSubTopics` | 1000 | OR-candidate count allowed in a single topic slot |
 | `maxBlockFilterNum` | 50000 | Max block filters alive concurrently on a single node |
 | `maxLogFilterNum` | 20000 | Max log filters alive concurrently on a single node |
-| `maxBatchSize` | 100 | Max JSON-RPC batch request size |
-| `maxResponseSize` | 26214400 | Max response body size in bytes (25 MiB) |
+| `maxBatchSize` | 100 | Maximum number of requests in a batch |
+| `maxResponseSize` | 26214400 | Response size budget in bytes for a single request or a whole batch (25 MiB) |
 | `maxMessageSize` | 4194304 | Max JSON-RPC request body size in bytes (about 4 MiB); independent from HTTP/gRPC limits |
 
 ## Transaction build

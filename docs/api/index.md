@@ -1,6 +1,6 @@
 # java-tron APIs
 
-A java-tron node exposes three API surfaces. They share most underlying functionality but differ in transport, encoding, and ecosystem fit. Pick by client environment first; only fall back to "what each one supports" when you need a method the others don't have.
+A java-tron node exposes three public API surfaces. They share most underlying functionality but differ in transport, encoding, and ecosystem fit. Pick by client environment first; only fall back to "what each one supports" when you need a method the others don't have.
 
 ## Pick one
 
@@ -14,7 +14,7 @@ If you're undecided: start with **HTTP API**. It has the smallest setup cost and
 
 Notes:
 
-- All three connect to the same underlying database. Choosing one doesn't restrict what data you can read — it restricts which method names and shapes are available.
+- All three connect to the same underlying database. Historical queries depend on the API and the data the node retains.
 - The Solidity-suffixed variant of each API serves only solidified data (i.e. blocks that have crossed the irreversibility threshold). Use it when you need finality at the cost of ~1 minute of staleness.
 
 ## Reference indexes
@@ -23,3 +23,5 @@ Notes:
 - [gRPC API reference](rpc/index.md) — `protocol.Wallet` / `protocol.WalletSolidity` (partial support) methods, organized by feature
 - [JSON-RPC API reference](json-rpc/index.md) — `eth_*` / `net_*` / `web3_*` methods plus the Tron-specific `buildTransaction`, organized by feature
 - [Machine-readable API definitions](interface-definitions.md) — OpenAPI for HTTP and OpenRPC for JSON-RPC
+
+For node administration and peer management, see [Admin JSON-RPC](../using_javatron/admin_rpc.md). It uses a separate HTTP endpoint or IPC and is disabled by default.

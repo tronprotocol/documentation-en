@@ -2,7 +2,7 @@
 
 Returns the current latest block.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetNowBlockServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetNowBlockServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getnowblock`
 
@@ -63,5 +63,5 @@ Returns `{}` when no block is available.
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Internal node error (failed to read latest block or serialize) | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 from the shared handler |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

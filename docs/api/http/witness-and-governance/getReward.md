@@ -2,18 +2,18 @@
 
 Query an account's total claimable rewards in sun.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetRewardServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetRewardServlet.java`
 - Method: `GET` / `POST`
 - Solidity endpoint: `/walletsolidity/getReward`
 
 ## Request parameters
 
-GET reads `address` from the URL query; POST reads it from a JSON request body. `visible` is ignored.
+GET reads `address` from the URL query. For POST, send `address` in a JSON or URL-encoded form body and set the matching `Content-Type`.
 
 | Field | Method | Type | Required | Description |
 |---|---|---|---|---|
-| `address` | GET / POST | string | No | Account address (voter or SR); omitted or empty returns `reward: 0` |
-| `visible` | GET / POST | bool | No | No effect (the servlet auto-detects address format via the `41` prefix; the response has no bytes fields) |
+| `address` | GET / POST | string | Yes | Voter or SR address in Base58Check or 42-character hex starting with `41` |
+| `visible` | GET / POST | bool | No | Ignored. The node detects the address format automatically. |
 | `int64_as_string` | GET | bool | No | GET only; when `true`, returns `reward` as a JSON string |
 
 Example:
@@ -41,7 +41,7 @@ Response example (Nile, sr-15 currently accumulated reward, ~29994831 TRX):
 { "reward": 29994831460307 }
 ```
 
-> Missing or empty addresses, and Base58Check addresses rejected for length, checksum, or decoded-address validity, return a zero reward. This is indistinguishable from an account with no claimable rewards. Validate the address before using the result; parser exceptions follow the error table below.
+A valid address with no claimable rewards returns `{"reward": 0}` (or `{"reward": "0"}` with `int64_as_string=true` on GET).
 
 With `?int64_as_string=true` on a GET request:
 
@@ -55,8 +55,7 @@ Withdraw via [`/wallet/withdrawbalance`](withdrawbalance.md).
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Hex decoding throws, or Base58 decoding throws (for example, an illegal character in an address of the expected length) | `{"Error": "INVALID address, <details>"}` |
-| GET / POST | Base58Check address has the wrong length, checksum, or decoded-address validity | `{"reward": 0}` (or `{"reward": "0"}` with GET `int64_as_string=true`) |
-| POST | Request body is not valid JSON (POST) | `{"Error": "class org.tron.json.JSONException : <parser info>"}` |
-| GET / POST | Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| GET / POST | `address` is missing, blank, or invalid in Base58Check or hex format | `{"Error": "INVALID address"}` |
+| POST | Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |

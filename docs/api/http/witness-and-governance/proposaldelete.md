@@ -2,7 +2,7 @@
 
 Cancel a proposal you created (proposer only).
 
-- Source: `framework/src/main/java/org/tron/core/services/http/ProposalDeleteServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/ProposalDeleteServlet.java`
 - Method: `POST`
 - Contract: `protocol.ProposalDeleteContract`
 
@@ -12,7 +12,7 @@ Cancel a proposal you created (proposer only).
 |---|---|---|---|
 | `owner_address` | string | Yes | Proposer address |
 | `proposal_id` | int64 | Yes | Proposal ID |
-| `Permission_id` | int32 | No | Multi-sig permission ID |
+| `Permission_id` | int32 | No | Multi-sig permission ID. See [Common conventions](../index.md#common-conventions) |
 | `visible` | bool | No | Address format |
 
 Example:
@@ -32,13 +32,13 @@ curl --request POST \
 
 ## Response
 
-The validator checks that the caller is the proposer and that the proposal is not expired or canceled, so a real call must use a proposal from `/wallet/listproposals` whose `state=PENDING` and `proposer_address` equals `owner_address`. The example account is not the proposer of `proposal_id=1`; the actual Nile response is:
+In [`/wallet/listproposals`](listproposals.md), an omitted `state` means `PENDING`. Choose a pending proposal that has not expired and whose `proposer_address` matches `owner_address`. If the example account is not the proposer, the node returns the following error.
 
 ```json
-{"Error": "class org.tron.core.exception.ContractValidateException : Proposal[1] is not proposed by 419c7c7049d26108be0dcb5f78479c6ff27ba101d1"}
+{"Error": "Proposal[1] is not proposed by 419c7c7049d26108be0dcb5f78479c6ff27ba101d1"}
 ```
 
-When validation passes, returns an unsigned `protocol.Transaction`. Structure outline (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
+Example unsigned `protocol.Transaction` for the proposer to cancel proposal `1` while it is pending (`txID` / `ref_block_*` / `expiration` / `timestamp` / `raw_data_hex` semantics are the same as [`/wallet/createtransaction`](../tx-build-and-broadcast/createtransaction.md)):
 
 ```json
 {
@@ -49,7 +49,7 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
       {
         "parameter": {
           "value": {
-            "owner_address": "419c7c7049d26108be0dcb5f78479c6ff27ba101d1",
+            "owner_address": "41217179d498883cdbda5699402905d1feb258796c",
             "proposal_id":   1
           },
           "type_url": "type.googleapis.com/protocol.ProposalDeleteContract"
@@ -70,13 +70,14 @@ When validation passes, returns an unsigned `protocol.Transaction`. Structure ou
 
 | Trigger | Response |
 |---|---|
-| Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| Request body is not valid JSON / field type mismatch | `{"Error": "class org.tron.json.JSONException : <parser info>"}` or `{"Error": "class org.tron.core.services.http.JsonFormat$ParseException : <decoder info>"}` |
-| Invalid `owner_address` | `{"Error": "class org.tron.core.exception.ContractValidateException : Invalid address"}` |
-| owner account does not exist | `{"Error": "... : Account[<address>] not exists"}` |
-| `proposal_id` > latest proposal number | `{"Error": "... : Proposal[<id>] not exists"}` |
-| Proposal ID not in storage | `{"Error": "... : Proposal[<id>] not exists"}` |
-| Caller is not the proposer | `{"Error": "... : Proposal[<id>] is not proposed by <address>"}` |
-| Proposal expired | `{"Error": "... : Proposal[<id>] expired"}` |
-| Proposal canceled | `{"Error": "... : Proposal[<id>] canceled"}` |
-| Other exceptions | `{"Error": "<exceptionClass> : <message>"}` |
+| Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 or HTTP 200 with `Error` |
+| Malformed JSON body | `{"Error": "INVALID JSON body"}` |
+| Protobuf field decoding fails | `{"Error": "<decoder message>"}` |
+| `Permission_id` fails the 32-bit integer check | `{"Error": "invalid Permission_id: expect a 32-bit integer"}` |
+| Decoded `owner_address` is invalid | `{"Error": "Invalid address"}` |
+| Owner account does not exist | `{"Error": "Account[<address>] not exists"}` |
+| Proposal ID exceeds the latest ID or is missing from storage | `{"Error": "Proposal[<id>] not exists"}` |
+| `owner_address` does not match the proposal's `proposer_address` | `{"Error": "Proposal[<id>] is not proposed by <address>"}` |
+| Proposal expired | `{"Error": "Proposal[<id>] expired"}` |
+| Proposal canceled | `{"Error": "Proposal[<id>] canceled"}` |
+| Unexpected server error | `{"Error": "internal server error"}` |

@@ -2,7 +2,7 @@
 
 Get the running status, version, CPU, memory, thread/JVM/OS information, latest block, and peer statistics of this node.
 
-- Source: `framework/src/main/java/org/tron/core/services/http/GetNodeInfoServlet.java`
+- Source: `framework/src/main/java/org/tron/core/services/http/servlets/GetNodeInfoServlet.java`
 - Method: `GET` / `POST`
 - Alias path: `/monitor/getnodeinfo`
 - Response handling: the servlet calls `JSON.toJSONString(NodeInfo)` to serialize the Java entity directly (`common/src/main/java/org/tron/common/entity/NodeInfo.java`) — it does **not** go through `JsonFormat`. Field names follow the Java POJO (and do not exactly match the `NodeInfo` proto in `Tron.proto`). `visible` has no effect.
@@ -33,10 +33,12 @@ Main fields:
 | `activeConnectCount` | int32 | Outbound (active) connections |
 | `passiveConnectCount` | int32 | Inbound (passive) connections |
 | `totalFlow` | int64 | Unpopulated by the current implementation; remains `0` and cannot be used to measure cumulative traffic |
-| `peerList` | repeated PeerInfo | Per-peer details |
+| `peerList` | repeated PeerInfo | For each peer, `active` is `true` for an outbound connection and `false` for an inbound connection |
 | `configNodeInfo` | ConfigNodeInfo | Config (`codeVersion`, `versionNum`, `p2pVersion`, `listenPort`, etc.) |
-| `machineInfo` | MachineInfo | CPU, memory, thread, JVM, and OS information |
-| `cheatWitnessInfoMap` | map<string,string> | SR cheating statistics (key is the witness hex address with `41` prefix) |
+| `machineInfo` | MachineInfo | CPU, memory, thread count, JVM, and OS information |
+| `cheatWitnessInfoMap` | `map<string,string>` | SR cheating statistics (key is the witness hex address with `41` prefix) |
+
+The node no longer checks for deadlocks when serving this request. The default values of `machineInfo.deadLockThreadCount` (`0`) and `machineInfo.deadLockThreadInfoList` (an empty list) do not rule out deadlocks.
 
 Response example (key fields only; `peerList`, full `memoryDescInfoList`, `cheatWitnessInfoMap`, etc. omitted):
 
@@ -78,5 +80,5 @@ Response example (key fields only; `peerList`, full `memoryDescInfoList`, `cheat
 
 | Method | Trigger | Response |
 |---|---|---|
-| GET / POST | Request body exceeds `node.http.maxMessageSize` | Usually HTTP 413 `Payload Too Large` when rejected by `SizeLimitHandler` |
-| GET / POST | Internal node error (failed to collect node info or serialize) | `{"Error": "<exceptionClass> : <message>"}` |
+| GET / POST | Request body exceeds [`node.http.maxMessageSize`](../index.md#request-limits) | HTTP 413 from the shared handler |
+| GET / POST | Unexpected server error | `{"Error": "internal server error"}` |
