@@ -14,6 +14,7 @@ This page lists every public java-tron release, ordered from newest to oldest. E
 
 |  Code Name |Version  | Released | Incl TIPs | Release Note | Specs |
 | -------- | -------- | -------- | -------- | -------- | -------- |
+|  Antisthenes    |  GreatVoyage-v4.8.3    |  2026-12-21    |  [TIP-935](https://github.com/tronprotocol/tips/blob/master/tip-935.md) <br> [TIP-937](https://github.com/tronprotocol/tips/blob/master/tip-937.md) <br> [TIP-944](https://github.com/tronprotocol/tips/blob/master/tip-944.md) <br> [TIP-945](https://github.com/tronprotocol/tips/blob/master/tip-945.md)  |  [Release Note](https://github.com/tronprotocol/java-tron/releases/tag/GreatVoyage-v4.8.3)   |   [Specs](v4.8.3.md)   |
 |  Empedocles    |  GreatVoyage-v4.8.2.4    |  2026-10-22    |  N/A  |  [Release Note](https://github.com/tronprotocol/java-tron/releases/tag/GreatVoyage-v4.8.2.4)   |   N/A   |
 |  Anaxagoras    |  GreatVoyage-v4.8.2.3    |  2026-09-30    |  N/A  |  [Release Note](https://github.com/tronprotocol/java-tron/releases/tag/GreatVoyage-v4.8.2.3)   |   N/A   |
 |  Parmenides    |  GreatVoyage-v4.8.2.2    |  2026-09-08    |  N/A  |  [Release Note](https://github.com/tronprotocol/java-tron/releases/tag/GreatVoyage-v4.8.2.2)   |   N/A   |
